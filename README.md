@@ -5,139 +5,144 @@
 [![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=embedded-pro_e-foc&metric=duplicated_lines_density&token=2d1b7ae361d044a96ba29c5afcbdb009cac319d2)](https://sonarcloud.io/summary/new_code?id=embedded-pro_e-foc)
 [![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=embedded-pro_e-foc&metric=vulnerabilities&token=2d1b7ae361d044a96ba29c5afcbdb009cac319d2)](https://sonarcloud.io/summary/new_code?id=embedded-pro_e-foc)
 
-An embedded motor control application implementing Field-Oriented Control (FOC) for BLDC and PMSM motors with strict real-time and memory constraints. Built for deterministic execution on resource-constrained microcontrollers.
-
-## Overview
-
-This project provides a production-ready motor control implementation designed for embedded systems with no heap allocation, deterministic execution, and minimal memory footprint. It demonstrates FOC algorithms with complete hardware integration for ST and TI microcontrollers.
+Field-oriented control (FOC) firmware for permanent-magnet motors (PMSM, BLDC with sinusoidal back-EMF) on
+32-bit ARM Cortex-M microcontrollers, with the host tools to command, simulate and test it. Encoder-sensored,
+commanded over CAN, heap-free, with a 20 kHz current loop.
 
 ## Features
 
-### Core Capabilities
-- **Field-Oriented Control (FOC)**: Complete implementation for BLDC and PMSM motors
-- **Space Vector Modulation (SVM)**: Efficient PWM generation
-- **PID Control**: Anti-windup implementations for current and velocity loops
-- **Sensored Control**: Quadrature encoder feedback
-- **Auto-Tuning**: Resistance and Inductance estimation
-- **Real-Time Performance**: Deterministic execution with no heap allocation
+### Control
 
-### Embedded Constraints
-- **Zero Heap Allocation**: All memory statically allocated at compile-time
-- **Fixed Memory Footprint**: Uses `infra::BoundedVector`, `infra::BoundedString` instead of standard containers
-- **Minimal Stack Usage**: No recursion, predictable call depths
-- **Platform Abstraction**: `PlatformFactory` interface with ST and TI implementations
+- Torque, speed and position modes in one firmware image; the mode is selected over CAN and stored in NVM.
+- Current loop at 20 kHz in an interrupt; speed and position loops at 1 kHz.
+- Control laws selectable at run time:
+  - current: PI, decoupled PI, deadbeat, sliding mode;
+  - speed: PI, LQI, ADRC, two-degree-of-freedom;
+  - position: cascade P, PID, LQR, LQI, two-degree-of-freedom.
+- Clarke/Park transforms and space vector modulation with min-max common-mode injection.
+- Quadrature encoder feedback with index search and multi-turn position tracking.
 
-### Simulation & Testing
-- **Software-in-the-Loop**: The shipping firmware under an emulator against a simulated motor plant
-- **Model-in-the-Loop**: The control-mode state machine and calibration services against the same plant on the host
-- **Virtual Motors**: The application on the host against the same plant, one node on a virtual CAN bus the CAN Commander connects to
-- **Unit Tests**: Comprehensive GoogleTest coverage for control algorithms
-- **Hardware-in-the-Loop Ready**: Mockable interfaces for testability
+### Commissioning
+
+- Encoder alignment and current-sensor offset calibration.
+- Identification of resistance, inductance, flux linkage, friction and inertia; gains designed from the identified model.
+- Dead-time and cogging-torque compensation.
+- Calibration and settings persist in non-volatile memory.
+
+### Protection and supervision
+
+- Current, thermal, supply-voltage, travel and encoder-plausibility faults; fault history; status LEDs.
+- Watchdog, processor-fault handling and CAN liveness and command timeouts.
+
+### Communication and update
+
+- FOC motor CAN contract ([e-foc-protocol](https://github.com/embedded-pro/e-foc-protocol)): up to eight nodes on one bus.
+- Bootloader with signed upgrade packs, sent over CAN by the CAN Commander.
+
+### Embedded constraints
+
+- No heap, no exceptions and no recursion in production code; bounded containers from embedded-infra-lib.
+- No virtual dispatch and no blocking calls on the current-loop path.
+- Static cycle-budget check in CI: current loop ≤ 4500 cycles at 120 MHz (75 % of the control period).
+- Hardware access only through `PlatformFactory` and the ports in `core/platform_abstraction/`.
+
+### Verification
+
+- **Unit tests**: GoogleTest, run on the host.
+- **Model-in-the-loop**: the control-mode state machine and calibration services against a simulated plant on the host.
+- **Software-in-the-loop**: the shipped firmware and bootloader in QEMU (Cortex-M4) against the same plant, driven over CAN.
+- **Virtual motors**: the firmware application on the host, as nodes on a virtual CAN bus.
+- **Hardware-in-the-loop**: Gherkin scenarios tagged `@hil` run on a real board.
+- Reference motors for simulation: Teknic M-2310P-LN-04K and Anaheim BLY172S-24V-4000.
+
+## Supported hardware
+
+| Control board             | Power board        | Preset              |
+|---------------------------|--------------------|---------------------|
+| TI EK-TM4C1294XL          | E-FOC-HARDWARE     | `EK-TM4C1294XL`     |
+| ST NUCLEO-G474RE          | E-FOC-HARDWARE     | `NUCLEO-G474RE`     |
+| ST NUCLEO-H563ZI          | NXP FRDM-MC-LVPMSM | `NUCLEO-H563ZI`     |
+| Emulated Cortex-M4 (QEMU) | Simulated plant    | `qemu-foc-sensored` |
+
+The EK-TM4C1294XL and QEMU builds include the bootloader and CAN firmware upgrade; the NUCLEO builds do not.
 
 ## Getting Started
 
 ### Prerequisites
-- CMake 3.25 or later
-- Ninja, ccache, and Qt 6 (Core, Network, Widgets) for the host preset — the host build always configures `tools/`
-- Compatible toolchain for embedded targets (ARM GCC)
-- Development board: EK-TM4C1294XL (TI) or NUCLEO-G474RE (ST), with the E-FOC-HARDWARE power board
-- Basic understanding of motor control and embedded systems
 
-### Quick Start
-1. Clone the repository with submodules
+- CMake 3.25 or later and Ninja.
+- ccache and Qt 6 (Core, Network, Widgets): the `host` preset always builds `tools/`.
+- Arm GNU toolchain (`arm-none-eabi-gcc`) for the embedded presets.
+- QEMU (`qemu-system-arm`) for software-in-the-loop tests.
+
+The Dev Container (`.devcontainer/`) contains all of these.
+
+### Build and test
+
 ```bash
 git clone --recursive https://github.com/embedded-pro/e-foc.git
 cd e-foc
+
+cmake --preset host && cmake --build --preset host-Debug    # host build: tests, tools, virtual motor
+ctest --preset host                                         # unit and model-in-the-loop tests
+
+cmake --preset EK-TM4C1294XL && cmake --build --preset EK-TM4C1294XL-Debug
+cmake --preset qemu-foc-sensored && cmake --build --preset qemu-foc-sensored-RelWithDebInfo
 ```
 
-2. Build for host simulation
+`ctest --preset host` does not run the integration scenarios. Run the software-in-the-loop suite directly:
+
 ```bash
-cmake --preset host
-cmake --build --preset host-Debug
+QEMU_SIL_ELF=build/qemu-foc-sensored/targets/sync_foc_sensored/main/RelWithDebInfo/e_foc.sync_foc_sensored.main.elf \
+  build/host/integration_tests/main/Debug/e_foc.integration_tests --mode sil integration_tests/features/ -t "@sil"
 ```
 
-3. Run tests
-```bash
-ctest --preset host
-```
-
-4. Build for embedded target (example: TI EK-TM4C1294XL)
-```bash
-cmake --preset EK-TM4C1294XL
-cmake --build --preset EK-TM4C1294XL-Debug
-```
+On the EK-TM4C1294XL, program `e_foc.bootloader.main.hex` and `e_foc.sync_foc_sensored.main.hex`.
+The bootloader refuses every pack until a key set is injected; local builds use the public development keys
+(`targets/bootloader/keys/development.keys`, see [bootloader design](documentation/design/bootloader.md)).
 
 ## Project Structure
+
 ```text
 e-foc/
-├── core/                            # FOC library code (no application entry points)
-│   ├── foc/                         # Field-Oriented Control
-│   │   ├── interfaces/              # FOC vocabulary and contracts (Foc.hpp, Signals.hpp, MotorModel.hpp, LoopTunings.hpp, Execution.hpp)
-│   │   ├── math/                    # Generic numerics (CoggingFeedForward.hpp, TravelLimits.hpp)
-│   │   ├── transforms/              # Clarke/Park transforms and Space Vector Modulation
-│   │   ├── selection/               # Heap-free runtime controller selection
-│   │   ├── current_loop/            # PID/decoupled-PID/deadbeat/sliding-mode current regulators
-│   │   ├── speed_loop/              # PID/LQI/ADRC/two-DOF speed regulators
-│   │   ├── cascade/                 # Torque/speed/position cascade orchestration and gain design
-│   │   └── instantiations/          # Execution wiring (Runner, FocController)
-│   ├── platform_abstraction/        # Platform abstraction interfaces and shared adapters
-│   │   ├── interfaces/              # Hardware ports in namespace drivers (ThreePhaseInverter, Encoder)
-│   │   ├── PlatformFactory.hpp      # Abstract factory for peripherals
-│   │   ├── AdcPhaseCurrentMeasurement.hpp
-│   │   └── QuadratureEncoderDecorator.hpp
-│   ├── services/                    # Application-level services
-│   │   ├── alignment/               # Motor alignment and offset detection
-│   │   ├── cli/                     # Command-line interface service
-│   │   ├── electrical_system_ident/ # Resistance/inductance estimation
-│   │   ├── mechanical_system_ident/ # Friction and inertia estimation
-│   │   └── non_volatile_memory/     # NVM persistence service
-│   ├── can/                         # FOC motor CAN category (server, client, bridge, wire contract)
-│   ├── supervision/                 # Runtime plausibility monitors
-│   └── state_machine/               # FOC motor lifecycle state machine (Idle/Calibrating/Ready/Enabled/Fault)
-├── integration_tests/               # BDD integration tests (Cucumber/Gherkin)
-│   ├── features/                    # Gherkin .feature files
-│   ├── steps/                       # Step definitions
-│   ├── hooks/                       # Before/After scenario hooks
-│   ├── main/                        # Test executable entry point
-│   └── support/                     # Fixture, mocks, and bridge
-├── targets/                         # Application entry points and platform implementations
-│   ├── sync_foc_sensored/           # Synchronous FOC with encoder feedback
-│   ├── hardware_test/               # Hardware validation application
-│   └── platform_implementations/   # Platform-specific PlatformFactory implementations
-│       ├── host/                    # Host simulation (GoogleTest stubs/mocks)
-│       ├── qemu/                    # Emulated Cortex-M4 platform for software-in-the-loop tests
-│       ├── st/                      # STM32 platform implementation
-│       └── ti/                      # TI Tiva C platform implementation
-├── tools/                           # Host-side developer tools
-│   ├── can_commander/               # CAN bus command interface tool
-│   ├── virtual_motor/               # Virtual motors: the application on the host on a virtual CAN bus
-│   └── hardware_bridge/             # Terminal/CAN/serial bridge client (Qt) for HIL tests
-├── infra/                           # Infrastructure submodules
-│   ├── embedded-infra-lib/          # Bounded containers, build helpers, toolchain CMake
-│   ├── numerical-toolbox/           # PID, filters, fixed-point algorithms
-│   ├── can-lite/                    # CAN protocol library
-│   ├── e-foc-protocol/              # FOC motor CAN wire contract, server and client categories
-│   └── hal/                         # Hardware abstraction layer (ST, TI)
-├── documentation/                   # Architecture, design, theory, and requirements docs
-└── build/                           # Build artifacts (generated, not committed)
+├── core/                       # Library code, no entry points
+│   ├── foc/
+│   │   ├── interfaces/         # FOC vocabulary and contracts
+│   │   ├── transforms/         # Clarke/Park, space vector modulation
+│   │   ├── math/               # Cogging feed-forward, travel limits
+│   │   ├── current_loop/       # Current controllers
+│   │   ├── speed_loop/         # Speed controllers
+│   │   ├── position_loop/      # Position controllers
+│   │   ├── selection/          # Heap-free run-time controller selection
+│   │   ├── cascade/            # Cascade orchestration, gain design
+│   │   ├── model/              # Simulation plant (host and QEMU only)
+│   │   └── instantiations/     # Concrete wiring
+│   ├── platform_abstraction/   # PlatformFactory, hardware ports, shared adapters
+│   ├── state_machine/          # Lifecycle: Idle → Calibrating → Ready ⇄ Enabled, Fault
+│   ├── services/               # Calibration, identification, NVM, CLI, faults, LEDs
+│   ├── can/                    # Firmware side of the FOC motor CAN category
+│   └── supervision/            # Run-time plausibility monitors
+├── targets/
+│   ├── sync_foc_sensored/      # Motor control application
+│   ├── hardware_test/          # Board bring-up application
+│   ├── bootloader/             # Bootloader application and development keys
+│   └── platform_implementations/  # host, qemu, ti, st, motor_boards, Cortex-M support
+├── integration_tests/          # Gherkin scenarios (@sil, @hil, @virtual) and model-in-the-loop tests
+├── motor_parameters/           # Reference motors and plant presets
+├── tools/
+│   ├── can_commander/          # CAN Commander GUI and installers
+│   ├── virtual_motor/          # Virtual motor engine and app
+│   ├── hardware_bridge/        # Terminal/CAN/serial bridge for the HIL runner
+│   └── hil/                    # HIL bench scripts
+├── infra/                      # Submodules
+│   ├── embedded-infra-lib/     # Bounded containers, build helpers, bootloader package
+│   ├── numerical-toolbox/      # PID, filters, numerical math
+│   ├── can-lite/               # CAN protocol stack
+│   ├── e-foc-protocol/         # FOC motor CAN wire contract, server and client
+│   ├── e-foc-hardware/         # Power board design
+│   └── hal/                    # ST and TI hardware abstraction layers
+└── documentation/              # Architecture, design, theory, verification and validation
 ```
-
-## Key Design Principles
-
-### Memory Management
-- **No Heap Allocation**: All memory is statically allocated at compile-time
-- **Bounded Containers**: Uses `infra::BoundedVector`, `infra::BoundedString` instead of STL containers
-- **Fixed Memory Footprint**: Predictable RAM usage for resource-constrained systems
-
-### Real-Time Performance
-- **Deterministic Execution**: No dynamic allocation or unbounded loops in control paths
-- **Minimal Branching**: Optimized control loops for consistent timing
-- **ISR-Safe Design**: Interrupt service routines avoid virtual calls and complex operations
-
-### Architecture
-- **Dependency Injection**: Constructor injection for testability and flexibility
-- **Platform Abstraction**: Clean separation between application logic and hardware
-- **Interface-Driven Design**: Pure virtual interfaces enable mocking and testing
 
 ## How to Run the Desktop Tools
 
@@ -157,9 +162,11 @@ The CAN Commander and the hardware bridge have Qt-based GUIs. Since the developm
 #### Linux
 
 1. Allow Docker containers to access your X server:
+
    ```bash
    xhost +local:docker
    ```
+
 2. Open the project in VS Code and reopen in the Dev Container.
 
 > **Note:** The Dev Container sets `DISPLAY=host.docker.internal:0.0` to forward GUI windows over TCP.
@@ -175,6 +182,7 @@ cmake --build --preset host-Debug
 ```
 
 Run the CAN Commander:
+
 ```bash
 ./build/host/tools/can_commander/main/Debug/e-foc-can-commander
 ```
@@ -329,75 +337,17 @@ Design: [documentation/design/tool-can-commander.md](documentation/design/tool-c
 
 ## Documentation
 
-### Architecture Documents
+The documentation is also published at <https://embedded-pro.github.io/e-foc/> and as PDFs with each release.
 
-| Document                                                    | Description                                                |
-|-------------------------------------------------------------|------------------------------------------------------------|
-| [System Architecture](documentation/architecture/system.md) | High-level system architecture and component relationships |
+| Folder                                                                         | Content                                                             |
+|--------------------------------------------------------------------------------|---------------------------------------------------------------------|
+| [architecture/](documentation/architecture/system.md)                          | System structure and deployment                                     |
+| [design/](documentation/design/)                                               | One document per component: control loops, services, CAN, tools     |
+| [theory/](documentation/theory/README.md)                                      | Motor physics, FOC, control laws, estimation, sensing               |
+| [verification_and_validation/](documentation/verification_and_validation/)     | Integration testing, software-in-the-loop, requirements             |
+| [performance-optimization/](documentation/performance-optimization/README.md)  | Cycle budgets, assembly analysis                                    |
 
-### Design
-
-| Document                                                                                       | Description                                  |
-|------------------------------------------------------------------------------------------------|----------------------------------------------|
-| [FOC Transforms](documentation/design/foc-transforms.md)                                       | Clarke and Park transform design             |
-| [FOC Torque Control](documentation/design/foc-torque.md)                                       | Torque (current) control loop design         |
-| [FOC Speed Control](documentation/design/foc-speed.md)                                         | Speed control loop design                    |
-| [FOC Position Control](documentation/design/foc-position.md)                                   | Position control loop design                 |
-| [Alignment Service](documentation/design/service-alignment.md)                                 | Motor alignment and offset detection service |
-| [CLI Service](documentation/design/service-cli.md)                                             | Command-line interface service               |
-| [Current Offsets Service](documentation/design/service-current-offsets.md)                     | Current sensor offset calibration service    |
-| [Dead-Time Compensation Service](documentation/design/service-dead-time-compensation.md)       | Duty correction for the bridge's dead time   |
-| [Cogging Compensation Service](documentation/design/service-cogging-compensation.md)           | Cogging torque map and current feed-forward  |
-| [Electrical Identification Service](documentation/design/service-electrical-ident.md)          | Resistance and inductance estimation service |
-| [Mechanical Identification Service](documentation/design/service-mechanical-ident.md)          | Friction and inertia estimation service      |
-| [NVM Service](documentation/design/service-nvm.md)                                             | Non-volatile memory persistence service      |
-| [Integration Testing Design](documentation/verification_and_validation/integration-testing.md) | Fixture design, calibration flow, CAN bridge |
-| [Status LEDs Service](documentation/design/service-leds.md)                                    | Status LED patterns and fault codes          |
-| [CAN Commander](documentation/design/tool-can-commander.md)                                    | Desktop commander, issue log, installers     |
-| [Virtual Motor](documentation/design/virtual-motor.md)                                         | Application on the host, on a virtual CAN    |
-| [Virtual Motor App](documentation/design/tool-virtual-motor.md)                                | Plant views, disturbances and faults         |
-
-### Requirements
-
-| Document                                                                                                    | Description                                          |
-|-------------------------------------------------------------------------------------------------------------|------------------------------------------------------|
-| [Lifecycle Requirements](documentation/verification_and_validation/requirements/lifecycle.yaml)             | States, emergency stop, faults, mode changes         |
-| [Commissioning Requirements](documentation/verification_and_validation/requirements/commissioning.yaml)     | Calibration, identification, online model            |
-| [Control Requirements](documentation/verification_and_validation/requirements/control.yaml)                 | Torque, speed and position performance, laws, tuning |
-| [Protection Requirements](documentation/verification_and_validation/requirements/protection.yaml)           | Current, thermal, supply, motion and sensor faults   |
-| [Platform Requirements](documentation/verification_and_validation/requirements/platform.yaml)               | Watchdog, processor faults, reset cause, timing      |
-| [Communication Requirements](documentation/verification_and_validation/requirements/communication.yaml)     | CAN contract, telemetry, node addressing             |
-| [Firmware Update Requirements](documentation/verification_and_validation/requirements/firmware-update.yaml) | Bootloader, download, apply, versions                |
-| [Hardware Test Requirements](documentation/verification_and_validation/requirements/hardware-test.yaml)     | Board bring-up application                           |
-| [User Interface Requirements](documentation/verification_and_validation/requirements/user-interface.yaml)   | Status LEDs: running, commissioning, latched faults  |
-
-How requirements, scenarios and design documents divide the work: [Integration Testing Design](documentation/verification_and_validation/integration-testing.md), *Feature-to-Requirements Mapping*.
-
-### Theory
-
-| Document                                                                                       | Description                                                                    |
-|------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
-| [Theory Chapter Index](documentation/theory/README.md)                                         | All theory chapters in reading order, from motor physics to noise              |
-| [Motor Physics](documentation/theory/motor-physics.md)                                         | How the motor works: coils, magnets, rotating field, back-EMF, with animations |
-| [FOC Theory](documentation/theory/foc.md)                                                      | Field-Oriented Control theory and control block diagrams                       |
-| [Motor Alignment](documentation/theory/alignment.md)                                           | Motor alignment and offset detection theory                                    |
-| [Resistance & Inductance Estimation](documentation/theory/resistance-inductance-estimation.md) | Parameter estimation theory                                                    |
-| [Friction & Inertia Estimation](documentation/theory/friction-inertia-estimation.md)           | Mechanical parameter estimation theory                                         |
-
-### Performance
-
-| Document                                                                           | Description                                                      |
-|------------------------------------------------------------------------------------|------------------------------------------------------------------|
-| [Performance Optimization Guide](documentation/performance-optimization/README.md) | High-performance embedded code, assembly analysis, cycle budgets |
-
-### Development References
-
-| Document                                                 | Description                                               |
-|----------------------------------------------------------|-----------------------------------------------------------|
-| [Agent Instructions](AGENTS.md)                          | Development guidelines, patterns, and constraints         |
-| [embedded-infra-lib](infra/embedded-infra-lib/README.md) | Bounded containers and infrastructure library reference   |
-| [numerical-toolbox](infra/numerical-toolbox/README.md)   | Reusable numerical algorithms (PID, filters, fixed-point) |
-| [e-foc-protocol](infra/e-foc-protocol/README.md)         | FOC motor CAN wire contract, server and client            |
+Development rules: [AGENTS.md](AGENTS.md).
 
 ## License
 
