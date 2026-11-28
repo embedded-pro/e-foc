@@ -138,7 +138,7 @@ TEST_F(TestRecoveryAdvice, a_torque_setpoint_in_newton_metres_is_a_torque_setpoi
 
 TEST_F(TestRecoveryAdvice, align_refused_while_stopped_asks_for_a_calibration)
 {
-    const auto advice = Refuse(can::focAlignId, FocMotorState::idle, Refusal::modeMismatch, FocMotorMode::speed);
+    const auto advice = Refuse(can::focAlignId, FocMotorState::idle, Refusal::invalidState, FocMotorMode::speed);
 
     ASSERT_TRUE(advice.has_value());
     EXPECT_EQ(RecoveryAction::showMotorParameters, advice->action);
@@ -147,7 +147,7 @@ TEST_F(TestRecoveryAdvice, align_refused_while_stopped_asks_for_a_calibration)
 
 TEST_F(TestRecoveryAdvice, align_refused_while_running_asks_to_stop_first)
 {
-    const auto advice = Refuse(can::focAlignId, FocMotorState::running, Refusal::modeMismatch);
+    const auto advice = Refuse(can::focAlignId, FocMotorState::running, Refusal::invalidState);
 
     ASSERT_TRUE(advice.has_value());
     EXPECT_EQ(RecoveryAction::stopMotor, advice->action);
@@ -155,13 +155,21 @@ TEST_F(TestRecoveryAdvice, align_refused_while_running_asks_to_stop_first)
 
 TEST_F(TestRecoveryAdvice, align_refused_while_calibrating_or_faulted_follows_the_state)
 {
-    const auto calibrating = Refuse(can::focAlignId, FocMotorState::calibrating, Refusal::modeMismatch);
-    const auto faulted = Refuse(can::focAlignId, FocMotorState::fault, Refusal::modeMismatch);
+    const auto calibrating = Refuse(can::focAlignId, FocMotorState::calibrating, Refusal::invalidState);
+    const auto faulted = Refuse(can::focAlignId, FocMotorState::fault, Refusal::invalidState);
 
     ASSERT_TRUE(calibrating.has_value());
     EXPECT_THAT(calibrating->text, HasSubstr("Wait"));
     ASSERT_TRUE(faulted.has_value());
     EXPECT_EQ(RecoveryAction::clearFault, faulted->action);
+}
+
+TEST_F(TestRecoveryAdvice, align_refused_as_a_mode_mismatch_by_older_firmware_gets_the_same_advice)
+{
+    const auto advice = Refuse(can::focAlignId, FocMotorState::running, Refusal::modeMismatch);
+
+    ASSERT_TRUE(advice.has_value());
+    EXPECT_EQ(RecoveryAction::stopMotor, advice->action);
 }
 
 TEST_F(TestRecoveryAdvice, names_every_action_like_its_button)

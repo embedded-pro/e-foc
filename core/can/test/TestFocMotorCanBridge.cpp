@@ -1695,6 +1695,53 @@ TEST_F(FocMotorCanBridgeTest, OnIdentifyElectrical_InFault_RejectsInvalidState)
     EXPECT_FALSE(categoryErrorSent);
 }
 
+TEST_F(FocMotorCanBridgeTest, OnIdentifyElectrical_RejectedCompletion_RejectsInvalidState)
+{
+    ConstructFixture();
+
+    EXPECT_CALL(electricalIdentMock, EstimateResistanceAndInductance(_, _))
+        .WillOnce(Invoke([](const services::ElectricalParametersIdentification::ResistanceAndInductanceConfig&,
+                             infra::Function<void(services::ElectricalParametersIdentification::ResistanceInductanceResult)> done)
+            {
+                done(services::ElectricalParametersIdentification::ResistanceInductanceResult{ foc::Ohm{ 0.0f }, foc::MilliHenry{ 1.0f }, 1.0f });
+            }));
+    EXPECT_CALL(electricalIdentMock, EstimateNumberOfPolePairs(_, _))
+        .WillOnce(Invoke([](const services::ElectricalParametersIdentification::PolePairsConfig&,
+                             infra::Function<void(std::optional<std::size_t>)> done)
+            {
+                done(std::size_t{ 4 });
+            }));
+
+    ResetCaptures();
+    DispatchCommand(can::focIdentifyElectricalId);
+
+    ExpectAcknowledged(can::focIdentifyElectricalId, services::CanAckStatus::invalidState);
+    EXPECT_FALSE(categoryErrorSent);
+}
+
+TEST_F(FocMotorCanBridgeTest, Align_InEnabled_RejectsInvalidState)
+{
+    ConstructFixtureInReady();
+    DispatchCommand(can::focStartId);
+    ResetCaptures();
+
+    DispatchCommand(can::focAlignId);
+
+    ExpectAcknowledged(can::focAlignId, services::CanAckStatus::invalidState);
+    EXPECT_FALSE(categoryErrorSent);
+}
+
+TEST_F(FocMotorCanBridgeTest, Align_WithoutElectricalParameters_RejectsInvalidState)
+{
+    ConstructFixture();
+    ResetCaptures();
+
+    DispatchCommand(can::focAlignId);
+
+    ExpectAcknowledged(can::focAlignId, services::CanAckStatus::invalidState);
+    EXPECT_FALSE(categoryErrorSent);
+}
+
 TEST_F(FocMotorCanBridgeTest, OnRequestTelemetry_InFaultState_BroadcastsFaultStatus)
 {
     ConstructFixtureInReady();

@@ -2,9 +2,9 @@
 title: "CAN Commander Design"
 type: design
 status: draft
-version: 0.25.1
+version: 0.25.2
 component: "tool-can-commander"
-date: 2026-11-26
+date: 2026-11-28
 ---
 
 | Field     | Value                |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | CAN Commander Design |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.25.1               |
+| Version   | 0.25.2               |
 | Component | tool-can-commander   |
-| Date      | 2026-11-26           |
+| Date      | 2026-11-28           |
 
 ---
 
@@ -191,9 +191,10 @@ in progress (Part J).
 ### Part L — refused commands
 
 A controller can refuse an operating command: start, stop, clear fault, a setpoint or Align. It refuses it
-because of its state ("not allowed in the motor's current state"), or because the command does not fit. A
-command that does not fit is an alignment without a calibration for the active mode, or a setpoint for
-another mode. In both cases the panel opens a non-modal dialog that names the motor and the refused command.
+because of its state ("not allowed in the motor's current state"), or because the command does not fit. An
+alignment without a calibration for the active mode is a state refusal. A command that does not fit is a
+setpoint for another mode. The advice for Align follows the reported state only, so an older controller that
+refuses Align as a misfit gets the same advice. In both cases the panel opens a non-modal dialog that names the motor and the refused command.
 The dialog says what makes the motor operational again, judged from the last status the controller reported:
 
 | Last reported state           | Refused                                            | Advice                                                                                     | Button                |
