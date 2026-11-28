@@ -1700,14 +1700,16 @@ TEST_F(FocMotorCanBridgeTest, OnIdentifyElectrical_RejectedCompletion_RejectsInv
     ConstructFixture();
 
     EXPECT_CALL(electricalIdentMock, EstimateResistanceAndInductance(_, _))
-        .WillOnce(Invoke([](const services::ElectricalParametersIdentification::ResistanceAndInductanceConfig&,
-                             infra::Function<void(services::ElectricalParametersIdentification::ResistanceInductanceResult)> done)
+        .Times(2)
+        .WillRepeatedly(Invoke([](const services::ElectricalParametersIdentification::ResistanceAndInductanceConfig&,
+                                   infra::Function<void(services::ElectricalParametersIdentification::ResistanceInductanceResult)> done)
             {
                 done(services::ElectricalParametersIdentification::ResistanceInductanceResult{ foc::Ohm{ 0.0f }, foc::MilliHenry{ 1.0f }, 1.0f });
             }));
     EXPECT_CALL(electricalIdentMock, EstimateNumberOfPolePairs(_, _))
-        .WillOnce(Invoke([](const services::ElectricalParametersIdentification::PolePairsConfig&,
-                             infra::Function<void(std::optional<std::size_t>)> done)
+        .Times(2)
+        .WillRepeatedly(Invoke([](const services::ElectricalParametersIdentification::PolePairsConfig&,
+                                   infra::Function<void(std::optional<std::size_t>)> done)
             {
                 done(std::size_t{ 4 });
             }));
@@ -1717,6 +1719,75 @@ TEST_F(FocMotorCanBridgeTest, OnIdentifyElectrical_RejectedCompletion_RejectsInv
 
     ExpectAcknowledged(can::focIdentifyElectricalId, services::CanAckStatus::invalidState);
     EXPECT_FALSE(categoryErrorSent);
+    EXPECT_TRUE(std::holds_alternative<state_machine::Idle>(coordinator->Drive().ActiveStateMachine().CurrentState()));
+
+    ResetCaptures();
+    DispatchCommand(can::focIdentifyElectricalId);
+
+    ExpectAcknowledged(can::focIdentifyElectricalId, services::CanAckStatus::invalidState);
+    EXPECT_FALSE(categoryErrorSent);
+}
+
+TEST_F(FocMotorCanBridgeTest, Align_AlignmentFails_SendsCalibrationFailed)
+{
+    ConstructFixtureInReady();
+    EXPECT_CALL(alignmentMock, LastFailure()).WillRepeatedly(Return(services::MotorAlignment::Failure::none));
+    EXPECT_CALL(alignmentMock, ForceAlignment(_, _, _))
+        .WillOnce(Invoke([](std::size_t, const auto&, const infra::Function<void(std::optional<foc::Radians>)>& done)
+            {
+                done(std::nullopt);
+            }));
+    ResetCaptures();
+
+    DispatchCommand(can::focAlignId);
+    ExecuteAllActions();
+
+    EXPECT_TRUE(categoryErrorSent);
+    EXPECT_EQ(lastCategoryErrorOriginCmd, can::focAlignId);
+    EXPECT_EQ(lastCategoryError, can::FocMotorCategoryError::calibrationFailed);
+}
+
+TEST_F(FocMotorCanBridgeTest, Align_InterruptedByAFault_SendsAbortedByFault)
+{
+    ConstructFixtureInReady();
+    infra::Function<void(std::optional<foc::Radians>)> pendingAlignment;
+    EXPECT_CALL(alignmentMock, ForceAlignment(_, _, _))
+        .WillOnce(Invoke([&pendingAlignment](std::size_t, const auto&, const infra::Function<void(std::optional<foc::Radians>)>& done)
+            {
+                pendingAlignment = done;
+            }));
+    ResetCaptures();
+
+    DispatchCommand(can::focAlignId);
+    faultNotifierMock.TriggerFault(state_machine::FaultCode::overcurrent);
+    ExecuteAllActions();
+
+    EXPECT_TRUE(categoryErrorSent);
+    EXPECT_EQ(lastCategoryErrorOriginCmd, can::focAlignId);
+    EXPECT_EQ(lastCategoryError, can::FocMotorCategoryError::abortedByFault);
+}
+
+TEST_F(FocMotorCanBridgeTest, Align_CalibrationNotStored_SendsPersistenceFailed)
+{
+    ConstructFixtureInReady();
+    EXPECT_CALL(nvmMock, SaveCalibration(_, _))
+        .WillOnce(Invoke([](const services::CalibrationData&, infra::Function<void(services::NvmStatus)> done)
+            {
+                done(services::NvmStatus::WriteFailed);
+            }));
+    EXPECT_CALL(alignmentMock, ForceAlignment(_, _, _))
+        .WillOnce(Invoke([](std::size_t, const auto&, const infra::Function<void(std::optional<foc::Radians>)>& done)
+            {
+                done(foc::Radians{ 0.0f });
+            }));
+    ResetCaptures();
+
+    DispatchCommand(can::focAlignId);
+    ExecuteAllActions();
+
+    EXPECT_TRUE(categoryErrorSent);
+    EXPECT_EQ(lastCategoryErrorOriginCmd, can::focAlignId);
+    EXPECT_EQ(lastCategoryError, can::FocMotorCategoryError::persistenceFailed);
 }
 
 TEST_F(FocMotorCanBridgeTest, Align_InEnabled_RejectsInvalidState)

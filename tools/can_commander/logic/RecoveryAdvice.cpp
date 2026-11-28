@@ -101,7 +101,7 @@ namespace tool
             return std::nullopt;
         }
 
-        // Firmware before e-foc issue 755 refused Align with modeMismatch, later firmware with invalidState
+        // Older firmware refuses Align with modeMismatch; keep the advice state-only
         std::optional<RecoveryAdvice> AdviseAlign(const RefusedCommand& refused)
         {
             switch (refused.state.value_or(FocMotorState::idle))

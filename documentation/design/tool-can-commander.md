@@ -192,9 +192,9 @@ in progress (Part J).
 
 A controller can refuse an operating command: start, stop, clear fault, a setpoint or Align. It refuses it
 because of its state ("not allowed in the motor's current state"), or because the command does not fit. An
-alignment without a calibration for the active mode is a state refusal. A command that does not fit is a
-setpoint for another mode. The advice for Align follows the reported state only, so an older controller that
-refuses Align as a misfit gets the same advice. In both cases the panel opens a non-modal dialog that names the motor and the refused command.
+alignment without a calibration for the active mode is a state refusal. A setpoint for another mode does not
+fit. An older controller refuses Align as a misfit, so the advice for Align follows the reported state only.
+For either kind of refusal, the panel opens a non-modal dialog that names the motor and the refused command.
 The dialog says what makes the motor operational again, judged from the last status the controller reported:
 
 | Last reported state           | Refused                                            | Advice                                                                                     | Button                |

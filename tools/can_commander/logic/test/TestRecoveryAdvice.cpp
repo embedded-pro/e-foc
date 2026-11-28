@@ -164,6 +164,24 @@ TEST_F(TestRecoveryAdvice, align_refused_while_calibrating_or_faulted_follows_th
     EXPECT_EQ(RecoveryAction::clearFault, faulted->action);
 }
 
+TEST_F(TestRecoveryAdvice, align_refused_while_stopping_asks_to_wait)
+{
+    const auto advice = Refuse(can::focAlignId, FocMotorState::stopping, Refusal::invalidState);
+
+    ASSERT_TRUE(advice.has_value());
+    EXPECT_EQ(RecoveryAction::none, advice->action);
+    EXPECT_THAT(advice->text, HasSubstr("Wait until it is Ready"));
+}
+
+TEST_F(TestRecoveryAdvice, align_refused_while_partially_calibrated_asks_for_inertia_and_friction)
+{
+    const auto advice = Refuse(can::focAlignId, FocMotorState::partialCalibration, Refusal::invalidState, FocMotorMode::speed);
+
+    ASSERT_TRUE(advice.has_value());
+    EXPECT_EQ(RecoveryAction::showMotorParameters, advice->action);
+    EXPECT_THAT(advice->text, HasSubstr("calibration is incomplete for speed mode"));
+}
+
 TEST_F(TestRecoveryAdvice, align_refused_as_a_mode_mismatch_by_older_firmware_gets_the_same_advice)
 {
     const auto advice = Refuse(can::focAlignId, FocMotorState::running, Refusal::modeMismatch);
