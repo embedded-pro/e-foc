@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/embedded-pro/e-foc/compare/v4.0.0...v4.0.1) (2026-11-28)
+
+
+### Documentation
+
+* Reduce the README to the essentials ([#757](https://github.com/embedded-pro/e-foc/issues/757)) ([8e447c8](https://github.com/embedded-pro/e-foc/commit/8e447c847fd378787b6feae970892332dfa1f2ee))
+
 ## [4.0.0](https://github.com/embedded-pro/e-foc/compare/v3.0.0...v4.0.0) (2026-11-28)
 
 
