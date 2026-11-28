@@ -31,10 +31,12 @@ cmake --preset EK-TM4C1294XL && cmake --build --preset EK-TM4C1294XL-Debug
 
 ## Tools
 
-- [CAN Commander](documentation/design/tool-can-commander.md): commands and monitors up to eight motors on one
-  CAN bus. Installers for Windows and Linux are on the [releases](https://github.com/embedded-pro/e-foc/releases) page.
-- [Virtual Motor](documentation/design/tool-virtual-motor.md): runs the firmware on the host against a simulated
-  motor, on a virtual CAN bus.
+- [CAN Commander](tools/can_commander/README.md): commands and monitors up to eight motors on one CAN bus.
+- [Virtual Motor](tools/virtual_motor/README.md): runs the firmware on the host against a simulated motor, on a
+  virtual CAN bus.
+
+To run the GUI tools from the Dev Container, see [tools/README.md](tools/README.md).
+Release assets and how to verify them: [RELEASES.md](RELEASES.md).
 
 ## Documentation
 
