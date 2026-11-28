@@ -82,7 +82,7 @@ namespace tool
                     break;
             }
 
-            if (!MovesOrHoldsTheMotor(refused.commandType) || refused.commandType == can::focAlignId)
+            if (!MovesOrHoldsTheMotor(refused.commandType))
                 return std::nullopt;
 
             return RecoveryAdvice{ "The motor is not ready to run: its rotor has not been aligned since the controller started, or its pole pairs changed. "
@@ -98,15 +98,20 @@ namespace tool
                                            ModeName(refused.mode) + ". Select " + std::string{ *setpointMode } + " mode while the motor is stopped, then apply the setpoint again.",
                     RecoveryAction::none };
 
-            if (refused.commandType != can::focAlignId)
-                return std::nullopt;
+            return std::nullopt;
+        }
 
+        // Older firmware refuses Align with modeMismatch; keep the advice state-only
+        std::optional<RecoveryAdvice> AdviseAlign(const RefusedCommand& refused)
+        {
             switch (refused.state.value_or(FocMotorState::idle))
             {
                 case FocMotorState::running:
                     return RecoveryAdvice{ "The rotor can only be aligned while the motor is stopped. Stop the motor, then align the rotor.", RecoveryAction::stopMotor };
                 case FocMotorState::fault:
                 case FocMotorState::calibrating:
+                case FocMotorState::stopping:
+                case FocMotorState::partialCalibration:
                     return AdviseInvalidState(refused);
                 default:
                     break;
@@ -121,6 +126,8 @@ namespace tool
 
     std::optional<RecoveryAdvice> AdviseRecovery(const RefusedCommand& refused)
     {
+        if (refused.commandType == can::focAlignId)
+            return AdviseAlign(refused);
         if (refused.refusal == Refusal::modeMismatch)
             return AdviseModeMismatch(refused);
         return AdviseInvalidState(refused);

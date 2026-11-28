@@ -2,9 +2,9 @@
 title: "CAN Service Layer Design"
 type: design
 status: draft
-version: 0.25.4
+version: 0.25.5
 component: can-service
-date: 2026-11-27
+date: 2026-11-28
 ---
 
 | Field     | Value                    |
@@ -12,9 +12,9 @@ date: 2026-11-27
 | Title     | CAN Service Layer Design |
 | Type      | design                   |
 | Status    | draft                    |
-| Version   | 0.25.4                   |
+| Version   | 0.25.5                   |
 | Component | can-service              |
-| Date      | 2026-11-27               |
+| Date      | 2026-11-28               |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -82,18 +82,20 @@ translates each command the server decodes into the matching state machine call:
 - A setpoint → the bridge validates mode, range and state, then hands the setpoint to the state machine.
   The N·m kind first converts with the torque constant of Part A (contract 2.21). Without a torque
   constant, the bridge refuses it with *invalidState*.
+- Align → rotor alignment on the active mode's state machine, answered when it ends. The answers are in the
+  wire contract's *Commissioning answers* table (Part B). A state refusal answers *invalidState*, as for the
+  other commissioning commands.
 - IdentifyElectrical → the bridge reserves an external calibration (state guard and Calibrating entry).
   It waits for standstill, measures and applies the current offsets, and runs the estimation. On success
-  it completes the external calibration with the offsets in the data; this aligns the rotor and persists.
-  On failure it answers *invalidState*, *calibrationFailed* or *busy* ([when busy](#commissioning-busy)).
+  it completes the external calibration with the offsets in the data. This aligns the rotor and persists.
+  The answers are in the same table; a refused completion is a state refusal.
   Every failure that leaves the reservation in place releases the reservation, so the node returns to Ready
-  or Idle. These failures are
-  a rotor that does not come to rest, a failed offset measurement and a poor R/L fit. A missing pole-pair
-  estimate, or one that does not fit the calibration record's byte, is also such a failure, as is a
-  rejected completion. An emergency stop or a fault can abandon a previous run: the reservation is gone and
-  the estimation never answered. A request that finds such a run starts afresh instead of answering *busy*. The command covers the electrical steps only. It
-  never drives the mechanical estimator, so speed and position end in Idle reporting *partialCalibration*,
-  while torque reaches Ready.
+  or Idle. These failures are a rotor that does not come to rest, a failed offset measurement and a poor
+  R/L fit. A missing pole-pair estimate, one that does not fit the calibration record's byte, and a refused
+  completion are also such failures. An emergency stop or a fault can abandon a previous run: the reservation is gone and the
+  estimation never answered. A request that finds such a run starts afresh instead of answering *busy*.
+  The command covers the electrical steps only. It never drives the mechanical estimator, so speed and
+  position end in Idle reporting *partialCalibration*, while torque reaches Ready.
 - RequestTelemetry → the bridge broadcasts the current state and fault code in the telemetry status
   response. Then it broadcasts the measured speed and measured position in the motion telemetry frame. The
   command always succeeds.

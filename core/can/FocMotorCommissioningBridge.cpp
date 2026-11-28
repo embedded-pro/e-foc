@@ -30,10 +30,7 @@ namespace can
             {
                 auto callback = pendingAlignDoneCallback;
                 pendingAlignDoneCallback = nullptr;
-                if (result == state_machine::CommandResult::ok)
-                    callback(services::CanAckStatus::success);
-                else
-                    server.SendCategoryError(can::focAlignId, state_machine::ToCategoryError(result));
+                ReportCommandOutcome(server, can::focAlignId, result, callback);
             });
     }
 
@@ -147,14 +144,13 @@ namespace can
 
                 if (result == state_machine::CommandResult::ok)
                     callback();
-                else
+                else if (result == state_machine::CommandResult::rejected)
                 {
-                    if (result == state_machine::CommandResult::rejected)
-                        controlMode.Drive().ActiveCommon().Commissioning().CmdReleaseExternalCalibration();
-
-                    server.SendCategoryError(can::focIdentifyElectricalId,
-                        state_machine::ToCategoryError(result));
+                    controlMode.Drive().ActiveCommon().Commissioning().CmdReleaseExternalCalibration();
+                    server.SendCommandAck(can::focIdentifyElectricalId, services::CanAckStatus::invalidState);
                 }
+                else
+                    server.SendCategoryError(can::focIdentifyElectricalId, state_machine::ToCategoryError(result));
             });
     }
 
