@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.0.1](https://github.com/embedded-pro/e-foc/compare/v4.0.0...v4.0.1) (2026-12-17)
+
+
+### Documentation
+
+* Reduce the README to the essentials ([#757](https://github.com/embedded-pro/e-foc/issues/757)) ([8e447c8](https://github.com/embedded-pro/e-foc/commit/8e447c847fd378787b6feae970892332dfa1f2ee))
+
+
+### Build System
+
+* **deps:** Bump infra/hal/st from `752ab00` to `795f10e` ([#761](https://github.com/embedded-pro/e-foc/issues/761)) ([e869a2a](https://github.com/embedded-pro/e-foc/commit/e869a2ae58c075cdf5d946acd620f14271a633ef))
+* **deps:** Bump infra/hal/ti from `78d5dcb` to `34d95ed` ([#760](https://github.com/embedded-pro/e-foc/issues/760)) ([e759860](https://github.com/embedded-pro/e-foc/commit/e7598602149f9ce02d6fd13cdcaf5e8238ebcc67))
+* **deps:** Bump the patch-minor-action-updates group with 2 updates ([#762](https://github.com/embedded-pro/e-foc/issues/762)) ([a7870e3](https://github.com/embedded-pro/e-foc/commit/a7870e3213a77f909dec2147eb8ef4f114e1b455))
+
 ## [4.0.0](https://github.com/embedded-pro/e-foc/compare/v3.0.0...v4.0.0) (2026-11-28)
 
 
