@@ -2,9 +2,9 @@
 title: "Software-in-the-Loop Design"
 type: design
 status: accepted
-version: 1.16.1
+version: 1.16.2
 component: "software-in-the-loop"
-date: 2026-11-27
+date: 2026-12-23
 ---
 
 | Field     | Value                       |
@@ -12,9 +12,9 @@ date: 2026-11-27
 | Title     | Software-in-the-Loop Design |
 | Type      | design                      |
 | Status    | accepted                    |
-| Version   | 1.16.1                      |
+| Version   | 1.16.2                      |
 | Component | software-in-the-loop        |
-| Date      | 2026-11-27                  |
+| Date      | 2026-12-23                  |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -517,8 +517,9 @@ every scenario in the suite now runs in the default set.
   torque step accelerates the free rotor at some 2700 rad/s², so the back-EMF ramps at about
   70 V/s. A PI tracks a ramp with an error of the ramp rate over its integral gain. Here that is
   0.08 A of a 0.5 A step. Whole-percent dither used to hide some of it. The law has no back-EMF
-  feedforward by construction; the decoupled law does, and meets the tight envelope. The PID
-  row carries the envelope the law can meet.
+  feedforward by construction; the decoupled law does, and meets the tight envelope. On a free
+  rotor the PID law never reaches 90 % of the step, so it has no rise time. Its row from rest
+  holds the rotor, which measures the loop alone. A step that never rises fails every rise limit.
 - **Two current laws command nothing — retracted.** With the inductance seeded correctly the
   deadbeat law rises within a sample and overshoots 9 %. The sliding-mode law overshoots 50 %
   into its boundary layer, and the decoupled law 25 %. The zero output was the deadbeat and

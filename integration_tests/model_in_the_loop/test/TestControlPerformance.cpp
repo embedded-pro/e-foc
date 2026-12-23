@@ -93,10 +93,18 @@ TEST_F(TestControlPerformance, every_position_law_follows_a_setpoint_change_whil
         StepWhileRunning(mil::Scenario{}.PositionLoop(algorithm), positionLoop, 1000, 2000, 400.0f, 550.0f, row);
 }
 
-TEST_F(TestControlPerformance, every_current_law_steps_from_rest_to_0_5_A)
+TEST_F(TestControlPerformance, the_pid_current_law_steps_to_0_5_A_on_a_held_rotor)
 {
-    static constexpr std::array<std::pair<foc::CurrentAlgorithm, StepRow>, 4> rows{ {
-        { foc::CurrentAlgorithm::pid, { "pid", 0.5f, 25.0f, 3.0f, 30.0f, 15.0f, 35.0f, 0.12f } },
+    auto scenario = mil::Scenario{}.CurrentLoop(foc::CurrentAlgorithm::pid);
+    scenario.plant.shaftTurnRadians = 0.0001f;
+    scenario.plant.shaftTurnMs = 1;
+
+    mil::StepFromRest(scenario, currentLoop, { "pid, rotor held", 0.5f, 10.0f, 2.5f, 5.0f, 2.5f, 1.0f, 0.01f });
+}
+
+TEST_F(TestControlPerformance, every_other_current_law_steps_from_rest_to_0_5_A)
+{
+    static constexpr std::array<std::pair<foc::CurrentAlgorithm, StepRow>, 3> rows{ {
         { foc::CurrentAlgorithm::decoupledPid, { "decoupled", 0.5f, 10.0f, 3.0f, 30.0f, 4.0f, 1.0f, 0.05f } },
         { foc::CurrentAlgorithm::deadbeat, { "deadbeat", 0.5f, 10.0f, 1.0f, 30.0f, 1.0f, 7.0f, 0.05f } },
         { foc::CurrentAlgorithm::slidingMode, { "sliding", 0.5f, 10.0f, 3.0f, 30.0f, 1.0f, 13.0f, 0.05f } },

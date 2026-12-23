@@ -51,6 +51,16 @@ TEST_F(StepMetricsTest, first_order_response_has_textbook_rise_and_settling_time
     EXPECT_NEAR(metrics->steadyStateError, 0.0f, 0.01f);
 }
 
+TEST_F(StepMetricsTest, a_response_that_never_reaches_90_percent_has_no_rise_time)
+{
+    const auto normalised = NormaliseStep(FirstOrder(17.0f, 0.010f, speedWindowSamples), 0.0f, 20.0f);
+
+    const auto metrics = ComputeStepMetrics<speedWindowSamples>(normalised, dt, 0.02f, 20.0f);
+
+    ASSERT_TRUE(metrics.has_value());
+    EXPECT_TRUE(std::isnan(metrics->riseTimeS));
+}
+
 TEST_F(StepMetricsTest, underdamped_response_reports_the_analytic_overshoot)
 {
     const float zeta = 0.5f;
