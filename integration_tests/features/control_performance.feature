@@ -48,9 +48,8 @@ Feature: FOC Control Performance
   the capture after the setpoint has to stretch with it; the resolution left is
   a fifth of a millisecond, against a transient that rises in under two.
 
-  That row is a PI row, and it carries the same standing error the PI row from
-  rest does, for the same reason: half a second of torque leaves the rotor
-  turning, and holding a reversed current against the back-EMF it generates is
+  That row is a PI row, and it carries a standing error: half a second of torque
+  leaves the rotor turning, and holding a reversed current against the back-EMF it generates is
   a ramp a PI without feedforward can only follow with an offset, here about a
   fifth of the setpoint. Its limits were pinned while the duty still reached the
   inverter in whole percent, when the overshoot wandered between 9 and 15
@@ -58,13 +57,13 @@ Feature: FOC Control Performance
   measures no overshoot and a tail band near 11 percent, well inside both.
 
   The duty cycle reaches the inverter as a fraction, not in whole percent, so the
-  current loops settle into a 10 % band. The PID row is the exception, and it is
-  the law rather than the drive: a plain PI has no back-EMF feedforward, and the
-  step accelerates a free rotor at some 2700 rad/s², so the back-EMF it fights
-  ramps at about 70 V/s. A PI tracks a ramp with a standing error of the ramp rate
-  over its integral gain, R times the loop bandwidth, which is 0.08-0.1 A here:
-  the loop never reaches 90 % of the step, so its rise limit is the window. The
-  decoupled law feeds the back-EMF forward and meets the tight envelope. Their
+  current loops settle into a 10 % band. The PID row holds the rotor: a plain PI
+  has no back-EMF feedforward, and the step accelerates a free rotor at some
+  2700 rad/s², so the back-EMF it fights ramps at about 70 V/s. A PI tracks a ramp
+  with a standing error of the ramp rate over its integral gain, R times the loop
+  bandwidth, which is 0.08-0.1 A here: on a free rotor the loop never reaches 90 %
+  of the step and has no rise time. The decoupled law feeds the back-EMF forward
+  and meets the tight envelope on a free rotor. Their
   rise and tail limits follow the same twice-the-worst rule as the outer loops;
   measured from rest the current rows repeat to the digit from run to run, so
   the figures they are twice of are exact. See
@@ -178,8 +177,9 @@ Feature: FOC Control Performance
       | pid       | -1.5   | 10       | 200       | 15            | 195     | 6        | 0.15  |
 
   @REQ-CTL-001
-  Scenario Outline: The <algorithm> current loop steps from rest to 0.5 A
+  Scenario Outline: The <algorithm> current loop steps to 0.5 A on a held rotor
     Given a nominal motor plant
+    And a hand turns the shaft by 0.0001 rad over 1 ms, 0 ms after enable, and holds it
     And the plant response is recorded at 20000 Hz for up to 400 samples
     And the motor is already calibrated
     And the motor boots in torque mode
@@ -201,7 +201,7 @@ Feature: FOC Control Performance
     @sil
     Examples:
       | algorithm | band_pct | settle_ms | overshoot_pct | rise_ms | tail_pct | error |
-      | pid       | 25       | 3         | 30            | 15      | 35       | 0.12  |
+      | pid       | 10       | 2.5       | 5             | 2.5     | 1        | 0.01  |
 
   @REQ-CTL-001
   Scenario Outline: The <algorithm> current loop follows a setpoint change to <target> A while running

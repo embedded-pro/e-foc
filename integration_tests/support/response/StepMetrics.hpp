@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <optional>
 #include <vector>
 
@@ -42,8 +43,14 @@ namespace integration::response
                 tailBand = std::max(tailBand, std::abs(normalised[i] - 1.0f));
         }
 
+        // math::RiseTime returns the window length for a step that never rises. NaN fails a limit on either side.
+        const bool risen = std::any_of(normalised.begin(), normalised.begin() + N, [](float value)
+            {
+                return value >= 0.9f;
+            });
+
         return StepResponseMetrics{
-            math::RiseTime(v, 1.0f, dtSeconds),
+            risen ? math::RiseTime(v, 1.0f, dtSeconds) : std::numeric_limits<float>::quiet_NaN(),
             math::SettlingTime(v, 1.0f, band, dtSeconds),
             math::PercentOvershoot(v, 1.0f),
             math::PeakTime(v, dtSeconds),
