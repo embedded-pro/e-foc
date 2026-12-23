@@ -21,7 +21,12 @@ namespace can
         else if (std::holds_alternative<state_machine::Calibrating>(state) && std::get<state_machine::Calibrating>(state).externalReservation)
             tracer.Trace() << "[CAN] Client lost during its identification, stopping drive";
         else
+        {
+            // A stopped drive accepts a disable only while it prepares to enable
+            if (state_machine::IsStopped(state) && stateMachine.CmdDisable() == state_machine::CommandResult::ok)
+                tracer.Trace() << "[CAN] Client lost while preparing to enable, start abandoned";
             return;
+        }
 
         stateMachine.CmdEmergencyStop();
     }

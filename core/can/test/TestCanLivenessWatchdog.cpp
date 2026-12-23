@@ -4,9 +4,11 @@
 #include "core/foc/interfaces/test_doubles/ExecutionMock.hpp"
 #include "core/platform_abstraction/interfaces/test_doubles/DriversMock.hpp"
 #include "core/services/alignment/test_doubles/MotorAlignmentMock.hpp"
+#include "core/services/current_offsets/test_doubles/PhaseCurrentOffsetsMock.hpp"
 #include "core/services/electrical_system_ident/test_doubles/ElectricalParametersIdentificationMock.hpp"
 #include "core/services/mechanical_system_ident/test_doubles/MechanicalParametersIdentificationMock.hpp"
 #include "core/services/non_volatile_memory/test_doubles/NonVolatileMemoryMock.hpp"
+#include "core/services/standstill/test_doubles/RotorStandstillMock.hpp"
 #include "core/state_machine/ControlModeStateMachine.hpp"
 #include "core/state_machine/test_doubles/FaultNotifierMock.hpp"
 #include "infra/stream/test/StreamMock.hpp"
@@ -47,6 +49,8 @@ namespace
         StrictMock<services::ElectricalParametersIdentificationMock> electricalIdentMock;
         StrictMock<services::MotorAlignmentMock> alignmentMock;
         StrictMock<services::MechanicalParametersIdentificationMock> mechIdentMock;
+        StrictMock<services::PhaseCurrentOffsetsMock> offsetsMock;
+        StrictMock<services::RotorStandstillMock> standstillMock;
         StrictMock<state_machine::FaultNotifierMock> faultNotifierMock;
         infra::Execute setupTeardownExpectations{ [this]()
             {
@@ -96,6 +100,11 @@ namespace
 
         void Construct()
         {
+            Construct(application::CalibrationServices{ electricalIdentMock, alignmentMock, std::ref(mechIdentMock), foc::Weber{ 0.007f } });
+        }
+
+        void Construct(const application::CalibrationServices& services)
+        {
             services::ConfigData config{};
             config.defaultControlMode = 0;
 
@@ -104,7 +113,7 @@ namespace
                 tracer,
                 application::MotorHardware{ inverterMock, encoderMock, currentStream, foc::Volts{ 24.0f } },
                 nvmMock,
-                application::CalibrationServices{ electricalIdentMock, alignmentMock, std::ref(mechIdentMock), foc::Weber{ 0.007f } },
+                services,
                 faultNotifierMock,
                 config,
                 state_machine::ControlModeStateMachine::OuterLoopArgs{
@@ -154,6 +163,33 @@ TEST_F(CanLivenessWatchdogTest, LosingTheClientWhileEnabledStopsTheDrive)
 
     watchdog->Offline();
 
+    EXPECT_FALSE(IsEnabled());
+}
+
+TEST_F(CanLivenessWatchdogTest, LosingTheClientWhileStartPreparesAbandonsTheStart)
+{
+    infra::Function<void(bool)> atRest;
+    EXPECT_CALL(offsetsMock, Apply(_)).Times(AnyNumber());
+    EXPECT_CALL(offsetsMock, Abort()).Times(AnyNumber());
+    EXPECT_CALL(offsetsMock, IsRunning()).WillRepeatedly(Return(false));
+    EXPECT_CALL(standstillMock, Abort()).Times(AnyNumber());
+    EXPECT_CALL(standstillMock, Await(_)).WillOnce(SaveArg<0>(&atRest));
+
+    Construct(application::CalibrationServices{ .electricalIdent = electricalIdentMock, .motorAlignment = alignmentMock, .mechIdentOverride = mechIdentMock, .fluxLinkage = foc::Weber{ 0.007f }, .currentOffsets = offsetsMock, .standstill = standstillMock });
+    AlignAfterConstruct();
+
+    std::optional<state_machine::CommandResult> started;
+    controlMode->Drive().ActiveStateMachine().CmdEnableAsync([&started](state_machine::CommandResult result)
+        {
+            started = result;
+        });
+    ASSERT_FALSE(started.has_value());
+
+    watchdog->Offline();
+
+    EXPECT_EQ(started, state_machine::CommandResult::rejected);
+
+    atRest(true);
     EXPECT_FALSE(IsEnabled());
 }
 
