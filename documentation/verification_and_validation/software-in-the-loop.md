@@ -450,7 +450,9 @@ that does not overshoot has its largest sample wherever the tail ripple happened
 bound on it would measure the duty quantisation rather than the law. A
 disturbance is measured as the largest excursion from the setpoint and the time of the last
 excursion outside a band around it. That is the same settling computation applied to the
-recovery. Every measurement is also printed as a labelled line, which is how limits are found.
+recovery. A torque step that never leaves the band fails, because it measures no recovery. The
+LQR position law has no integral action: it ends at a standing droop, which has its own check.
+Every measurement is also printed as a labelled line, which is how limits are found.
 A scenario runs first with permissive limits, the printed numbers are read, and the limits are
 pinned with a margin. Design intent says where to expect them: roughly two over the loop
 bandwidth for settling, with a few percent of overshoot. The pinned numbers come from the run.

@@ -43,6 +43,10 @@ Feature: Disturbance Rejection
   torque of either sign runs in the host model-in-the-loop tests
   (integration_tests/model_in_the_loop) with the same limits.
 
+  A recovery time means something only if the torque pushes the loop out of the band.
+  Each band is therefore a fraction of the measured deviation, above the ripple the loop
+  holds at rest, and a run that never leaves its band fails.
+
   The position rows run a torque of either sign. PID and two-DOF once carried
   only the positive one, because their PI placed its integral zero at a
   twentieth of the position bandwidth: a step left a tail decaying over a
@@ -77,7 +81,7 @@ Feature: Disturbance Rejection
     @sil
     Examples:
       | algorithm | torque | deviation | band | recovery_ms |
-      | pid       | 0.002  | 4.0       | 2.0  | 50          |
+      | pid       | 0.002  | 2.5       | 0.25 | 170         |
 
   @sil @REQ-CTL-003
   Scenario Outline: The <algorithm> position loop holds 1.5 rad against a <torque> Nm torque step
@@ -99,7 +103,7 @@ Feature: Disturbance Rejection
 
     Examples:
       | algorithm | torque | deviation | band | recovery_ms |
-      | pid       | 0.002  | 0.1       | 0.08 | 50          |
+      | pid       | 0.002  | 0.07      | 0.01 | 330         |
 
   @REQ-CTL-002
   Scenario Outline: The <algorithm> speed loop recovers through a saturated current command

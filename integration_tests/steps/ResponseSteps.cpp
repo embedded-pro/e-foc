@@ -490,6 +490,7 @@ THEN(R"(the {word} shall recover to within {float} {word} of the setpoint within
     const auto metrics = DisturbanceMetricsFor(setup, signal, band);
     ASSERT_TRUE(metrics.has_value());
 
+    EXPECT_GT(metrics->recoveryTimeS, 0.0f) << SignalName(signal) << " never left the band, so no recovery was measured";
     EXPECT_LE(metrics->recoveryTimeS * kMilliPerSecond, recoveryMs) << SignalName(signal) << " did not recover in time";
     EXPECT_LT(std::abs(metrics->steadyStateError), band) << SignalName(signal) << " did not return to the setpoint";
 }

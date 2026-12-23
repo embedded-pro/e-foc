@@ -37,6 +37,7 @@ namespace
 
             const auto recovery = mil::MeasureDisturbance(mil, signal, row.band);
             ASSERT_TRUE(recovery.has_value());
+            EXPECT_GT(recovery->recoveryTimeS, 0.0f) << "The torque step never left the band, so no recovery was measured";
             EXPECT_LE(recovery->recoveryTimeS * mil::milliPerUnit, row.recoveryMs);
             EXPECT_LT(std::fabs(recovery->steadyStateError), row.band);
 
@@ -58,37 +59,55 @@ namespace
 TEST_F(TestDisturbanceRejection, every_speed_law_rejects_a_torque_step_of_either_sign_while_holding_20_rad_per_s)
 {
     static constexpr std::array<std::pair<foc::SpeedAlgorithm, DisturbanceRow>, 8> rows{ {
-        { foc::SpeedAlgorithm::pid, { "pid +", 0.002f, 4.0f, 2.0f, 50.0f } },
-        { foc::SpeedAlgorithm::pid, { "pid -", -0.002f, 4.0f, 2.0f, 50.0f } },
-        { foc::SpeedAlgorithm::adrc, { "adrc +", 0.002f, 4.0f, 2.0f, 50.0f } },
-        { foc::SpeedAlgorithm::adrc, { "adrc -", -0.002f, 4.0f, 2.0f, 50.0f } },
-        { foc::SpeedAlgorithm::twoDof, { "twodof +", 0.002f, 4.0f, 2.0f, 50.0f } },
-        { foc::SpeedAlgorithm::twoDof, { "twodof -", -0.002f, 4.0f, 2.0f, 50.0f } },
-        { foc::SpeedAlgorithm::lqi, { "lqi +", 0.002f, 4.0f, 2.0f, 50.0f } },
-        { foc::SpeedAlgorithm::lqi, { "lqi -", -0.002f, 4.0f, 2.0f, 50.0f } },
+        { foc::SpeedAlgorithm::pid, { "pid +", 0.002f, 2.5f, 0.25f, 170.0f } },
+        { foc::SpeedAlgorithm::pid, { "pid -", -0.002f, 2.5f, 0.25f, 170.0f } },
+        { foc::SpeedAlgorithm::adrc, { "adrc +", 0.002f, 2.5f, 0.25f, 60.0f } },
+        { foc::SpeedAlgorithm::adrc, { "adrc -", -0.002f, 2.5f, 0.25f, 60.0f } },
+        { foc::SpeedAlgorithm::twoDof, { "twodof +", 0.002f, 2.5f, 0.25f, 170.0f } },
+        { foc::SpeedAlgorithm::twoDof, { "twodof -", -0.002f, 2.5f, 0.25f, 170.0f } },
+        { foc::SpeedAlgorithm::lqi, { "lqi +", 0.002f, 2.5f, 0.25f, 40.0f } },
+        { foc::SpeedAlgorithm::lqi, { "lqi -", -0.002f, 2.5f, 0.25f, 40.0f } },
     } };
 
     for (const auto& [algorithm, row] : rows)
         RejectWhileHoldingSpeed(algorithm, row);
 }
 
-TEST_F(TestDisturbanceRejection, every_position_law_holds_1_5_rad_against_a_torque_step_of_either_sign)
+TEST_F(TestDisturbanceRejection, every_position_law_with_an_integral_holds_1_5_rad_against_a_torque_step_of_either_sign)
 {
-    static constexpr std::array<std::pair<foc::PositionAlgorithm, DisturbanceRow>, 10> rows{ {
-        { foc::PositionAlgorithm::pid, { "pid +", 0.002f, 0.1f, 0.08f, 50.0f } },
-        { foc::PositionAlgorithm::pid, { "pid -", -0.002f, 0.1f, 0.08f, 50.0f } },
-        { foc::PositionAlgorithm::cascadeP, { "cascadep +", 0.002f, 0.1f, 0.08f, 50.0f } },
-        { foc::PositionAlgorithm::cascadeP, { "cascadep -", -0.002f, 0.1f, 0.08f, 50.0f } },
-        { foc::PositionAlgorithm::lqr, { "lqr +", 0.002f, 0.1f, 0.08f, 50.0f } },
-        { foc::PositionAlgorithm::lqr, { "lqr -", -0.002f, 0.1f, 0.08f, 50.0f } },
-        { foc::PositionAlgorithm::lqi, { "lqi +", 0.002f, 0.05f, 0.02f, 50.0f } },
-        { foc::PositionAlgorithm::lqi, { "lqi -", -0.002f, 0.05f, 0.02f, 50.0f } },
-        { foc::PositionAlgorithm::twoDof, { "twodof +", 0.002f, 0.1f, 0.08f, 50.0f } },
-        { foc::PositionAlgorithm::twoDof, { "twodof -", -0.002f, 0.1f, 0.08f, 50.0f } },
+    static constexpr std::array<std::pair<foc::PositionAlgorithm, DisturbanceRow>, 8> rows{ {
+        { foc::PositionAlgorithm::pid, { "pid +", 0.002f, 0.07f, 0.01f, 330.0f } },
+        { foc::PositionAlgorithm::pid, { "pid -", -0.002f, 0.07f, 0.01f, 330.0f } },
+        { foc::PositionAlgorithm::cascadeP, { "cascadep +", 0.002f, 0.07f, 0.01f, 270.0f } },
+        { foc::PositionAlgorithm::cascadeP, { "cascadep -", -0.002f, 0.07f, 0.01f, 270.0f } },
+        { foc::PositionAlgorithm::lqi, { "lqi +", 0.002f, 0.01f, 0.0005f, 60.0f } },
+        { foc::PositionAlgorithm::lqi, { "lqi -", -0.002f, 0.01f, 0.0005f, 60.0f } },
+        { foc::PositionAlgorithm::twoDof, { "twodof +", 0.002f, 0.07f, 0.01f, 330.0f } },
+        { foc::PositionAlgorithm::twoDof, { "twodof -", -0.002f, 0.07f, 0.01f, 330.0f } },
     } };
 
     for (const auto& [algorithm, row] : rows)
         RejectWhileHoldingPosition(algorithm, row);
+}
+
+TEST_F(TestDisturbanceRejection, the_lqr_position_law_has_no_integral_and_ends_a_torque_step_at_a_droop)
+{
+    for (const float sign : { 1.0f, -1.0f })
+    {
+        auto scenario = mil::Scenario{}.PositionLoop(foc::PositionAlgorithm::lqr);
+        scenario.Recorded(1000, 1400).TorqueStep(sign * 0.002f, 500).Calibrated().BootsIn(state_machine::ControlMode::position);
+
+        mil::ModelInTheLoop mil{ scenario };
+        ASSERT_TRUE(mil.Align());
+        ASSERT_TRUE(mil.SetPosition(1.5f));
+        ASSERT_TRUE(mil.Enable());
+        ASSERT_TRUE(mil.CaptureAfterEnable(950.0f));
+
+        const auto metrics = mil::MeasureDisturbance(mil, Signal::position, 0.01f);
+        ASSERT_TRUE(metrics.has_value());
+        EXPECT_LT(metrics->maxDeviation, 0.035f);
+        EXPECT_NEAR(metrics->steadyStateError, sign * 0.0166f, 0.003f);
+    }
 }
 
 TEST_F(TestDisturbanceRejection, every_speed_law_recovers_through_a_saturated_current_command)
