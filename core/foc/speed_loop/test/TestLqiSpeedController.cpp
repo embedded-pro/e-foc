@@ -72,6 +72,22 @@ namespace
             return peak / reference - 1.0f;
         }
 
+        float PeakSpeedAtZeroReference(std::size_t steps)
+        {
+            const auto plant = foc::SpeedPlantModel::FromParameters(ValidParameters());
+            float speed{ 0.0f };
+            float peak{ 0.0f };
+
+            for (std::size_t step = 0; step != steps; ++step)
+            {
+                auto current = controller.Compute({ foc::RadiansPerSecond{ speed }, foc::RadiansPerSecond{ 0.0f } });
+                speed = plant.ad * speed + plant.bd * current.Value();
+                peak = std::max(peak, speed);
+            }
+
+            return peak;
+        }
+
         foc::LqiSpeedController controller;
     };
 }
@@ -177,6 +193,34 @@ TEST_F(TestLqiSpeedController, a_saturated_sample_leaves_the_integral_state_unto
     auto released = controller.Compute({ foc::RadiansPerSecond{ 0.0f }, foc::RadiansPerSecond{ 0.0f } });
 
     EXPECT_NEAR(released.Value(), 0.0f, tolerance);
+}
+
+TEST_F(TestLqiSpeedController, a_reversed_command_leaves_saturation_while_the_shaft_is_held)
+{
+    controller.Configure(ValidParameters());
+    RunClosedLoop(300.0f, 2000);
+
+    const foc::RadiansPerSecond held{ 0.0f };
+    for (std::size_t step = 0; step != 50; ++step)
+        controller.Compute({ held, foc::RadiansPerSecond{ 300.0f } });
+
+    auto output = controller.Compute({ held, foc::RadiansPerSecond{ -100.0f } });
+    for (std::size_t step = 0; step != 100; ++step)
+        output = controller.Compute({ held, foc::RadiansPerSecond{ -100.0f } });
+
+    EXPECT_LT(output.Value(), 0.0f);
+}
+
+TEST_F(TestLqiSpeedController, a_shaft_released_at_zero_reference_does_not_run_away)
+{
+    controller.Configure(ValidParameters());
+    RunClosedLoop(300.0f, 2000);
+
+    for (std::size_t step = 0; step != 50; ++step)
+        controller.Compute({ foc::RadiansPerSecond{ 0.0f }, foc::RadiansPerSecond{ 300.0f } });
+    controller.Compute({ foc::RadiansPerSecond{ 0.0f }, foc::RadiansPerSecond{ 0.0f } });
+
+    EXPECT_LT(PeakSpeedAtZeroReference(500), 30.0f);
 }
 
 TEST_F(TestLqiSpeedController, a_saturating_step_overshoots_no_more_than_a_linear_one)
