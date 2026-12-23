@@ -2,9 +2,9 @@
 title: "CAN Service Layer Design"
 type: design
 status: draft
-version: 0.25.5
+version: 0.25.6
 component: can-service
-date: 2026-11-28
+date: 2026-12-23
 ---
 
 | Field     | Value                    |
@@ -12,9 +12,9 @@ date: 2026-11-28
 | Title     | CAN Service Layer Design |
 | Type      | design                   |
 | Status    | draft                    |
-| Version   | 0.25.5                   |
+| Version   | 0.25.6                   |
 | Component | can-service              |
-| Date      | 2026-11-28               |
+| Date      | 2026-12-23               |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -175,8 +175,9 @@ The liveness watchdog observes the protocol server and closes the loop. On the o
 whether the active state machine is in Enabled, or in Calibrating under a CAN client's reservation. Such a
 reservation is an identification the client started, which may be spinning the motor. If so, the watchdog
 traces and issues an emergency stop, which stops the inverter. A calibration the drive runs itself, started
-with Calibrate, is left alone. When the drive is otherwise not running, the watchdog ignores the
-notification. A bus that goes quiet while the motor is stopped is not a hazard, and a fault there would
+with Calibrate, is left alone. A start still being prepared (standstill wait, offset refresh, index search) is
+abandoned, so the drive does not enable for a client that is gone. When the drive is otherwise not running, the
+watchdog ignores the notification. A bus that goes quiet while the motor is stopped is not a hazard, and a fault there would
 obstruct commissioning. An identification acknowledges only when it ends. A client waiting on one therefore keeps
 sending frames: the CAN protocol client sends a heartbeat every heartbeat interval for this.
 
