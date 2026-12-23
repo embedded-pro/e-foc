@@ -17,7 +17,8 @@ tools to command, simulate and test it.
 |------------------|--------------------|-----------------|
 | TI EK-TM4C1294XL | E-FOC-HARDWARE     | `EK-TM4C1294XL` |
 | ST NUCLEO-G474RE | E-FOC-HARDWARE     | `NUCLEO-G474RE` |
-| ST NUCLEO-H563ZI | NXP FRDM-MC-LVPMSM | `NUCLEO-H563ZI` |
+
+The `NUCLEO-H563ZI` preset builds against platform stubs. Do not connect a motor: its power stage cut does nothing.
 
 ## Build
 
