@@ -1,7 +1,7 @@
 #include "core/foc/speed_loop/LqiSpeedController.hpp"
 #include "core/foc/speed_loop/SpeedPlantModel.hpp"
 #include "numerical/math/LinearTimeInvariant.hpp"
-#include "numerical/math/Math.hpp"
+#include <algorithm>
 
 namespace
 {
@@ -40,10 +40,13 @@ namespace foc
 
         const auto control = lqi.ComputeControl(state, reference, measured).at(0, 0);
 
-        if (math::Abs(control) > 1.0f)
+        const auto excess = control - std::clamp(control, -1.0f, 1.0f);
+        if (excess != 0.0f)
         {
-            const SpeedLqi::OutputVector antiWindup{ 2.0f * context.measured.Value() - context.reference.Value() };
-            lqi.ComputeControl(state, antiWindup, measured);
+            // Hold the integral while the error drives further out; else set it to put the command on the limit
+            const auto error = context.reference.Value() - context.measured.Value();
+            const auto correction = error * excess > 0.0f ? -error : excess / lqi.GetGainIntegral().at(0, 0);
+            lqi.ComputeControl(state, SpeedLqi::OutputVector{ context.measured.Value() + correction }, measured);
         }
 
         return LimitToCurrentEnvelope(control * parameters.maxCurrent.Value(), parameters.maxCurrent);

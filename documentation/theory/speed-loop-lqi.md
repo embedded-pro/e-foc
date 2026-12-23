@@ -2,9 +2,9 @@
 title: "Speed Loop — S1: LQI"
 type: theory
 status: draft
-version: 1.0.0
+version: 1.0.1
 component: "speed-loop-lqi"
-date: 2026-08-31
+date: 2026-12-23
 ---
 
 | Field     | Value                |
@@ -12,9 +12,9 @@ date: 2026-08-31
 | Title     | Speed Loop — S1: LQI |
 | Type      | theory               |
 | Status    | draft                |
-| Version   | 1.0.0                |
+| Version   | 1.0.1                |
 | Component | speed-loop-lqi       |
-| Date      | 2026-08-31           |
+| Date      | 2026-12-23           |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -121,10 +121,11 @@ Both substitutions leave $\mathbf{K}$ unchanged: only the ratio $Q/R$ and the st
 But they keep the entries of $P$ of order unity. The single-precision fixed-point iteration
 needs this to reach its absolute convergence threshold.
 
-**Anti-windup**: the integral state is frozen (conditional integration) on any sample where the
-unsaturated command falls outside $\pm I_{q,max}$. It resumes as soon as the command re-enters the
-envelope. The controller does this by running a second time on that sample with the negated error, which winds
-the integral state back.
+**Anti-windup**: on a sample where the unsaturated command falls outside $\pm I_{q,max}$, the sign of the error
+decides. An error that drives the command further out leaves the integral state frozen (conditional integration).
+Any other error sets the integral state to the value that puts the command exactly on the limit
+(back-calculation). A reversed setpoint then acts at once, also on a held shaft, and a shaft released at a zero
+setpoint does not run up on charge left in the integral.
 
 ---
 
