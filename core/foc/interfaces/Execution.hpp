@@ -44,5 +44,7 @@ namespace foc
         // With the phases come the q-axis current the loop measured from them and the mechanical angle it used.
         virtual void RegisterPhaseCurrentsObserver(const infra::Function<void(const PhaseCurrents& phases, Ampere quadratureCurrent, Radians mechanicalAngle)>& observer) = 0;
         virtual void UnregisterPhaseCurrentsObserver() = 0;
+        // Safe from the observer, unlike Controllable::Stop: the inverter stops and no duty follows until the next start.
+        virtual void StopPowerStage() = 0;
     };
 }

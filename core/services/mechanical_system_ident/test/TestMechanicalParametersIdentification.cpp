@@ -149,7 +149,7 @@ namespace
 
         void ExpectPowerStageStoppedImmediately()
         {
-            EXPECT_CALL(driverMock, Stop());
+            EXPECT_CALL(observableMock, StopPowerStage());
         }
 
         void ElapseSample()
@@ -1075,7 +1075,7 @@ TEST_F(MechanicalParametersIdentificationTest, a_coarse_encoder_at_a_steady_spee
                 return foc::Radians{ std::floor(position / countAngle) * countAngle };
             }));
     ExpectRunStarted();
-    EXPECT_CALL(driverMock, Stop()).Times(AnyNumber());
+    EXPECT_CALL(observableMock, StopPowerStage()).Times(AnyNumber());
     EXPECT_CALL(controllerMock, CommandSpeed(_)).Times(AnyNumber());
 
     identification->EstimateFrictionAndInertia(foc::NewtonMeter{ torqueConstant }, 7, config,
@@ -1157,7 +1157,7 @@ TEST_F(MechanicalParametersIdentificationTest, an_envelope_violation_stops_the_p
     GivenEncoderFollowsTheProfile();
     ExpectRunStarted();
     EXPECT_CALL(controllerMock, CommandSpeed(_)).Times(AnyNumber());
-    EXPECT_CALL(driverMock, Stop())
+    EXPECT_CALL(observableMock, StopPowerStage())
         .WillOnce(Invoke([&powerStageStopped]()
             {
                 powerStageStopped = true;
@@ -1193,7 +1193,7 @@ TEST_F(MechanicalParametersIdentificationTest, a_sample_outside_the_envelope_inv
     GivenEncoderFollowsTheProfile();
     ExpectRunStarted();
     EXPECT_CALL(controllerMock, CommandSpeed(_)).Times(AnyNumber());
-    EXPECT_CALL(driverMock, Stop());
+    EXPECT_CALL(observableMock, StopPowerStage());
     ExpectDriveReleased();
 
     identification->EstimateFrictionAndInertia(foc::NewtonMeter{ torqueConstant }, 7, config,
@@ -1243,7 +1243,7 @@ TEST_F(MechanicalParametersIdentificationTest, an_outcome_and_windows_left_by_an
     for (std::size_t i = 0; i != 4000; ++i)
         PublishConsistentSample();
 
-    EXPECT_CALL(driverMock, Stop());
+    EXPECT_CALL(observableMock, StopPowerStage());
     AdvanceProfile();
     PublishCurrents(9.0f, -4.5f, -4.5f);
 

@@ -44,6 +44,11 @@ namespace foc
             runner.UnregisterPhaseCurrentsObserver();
         }
 
+        void StopPowerStage() override
+        {
+            runner.StopPowerStage();
+        }
+
     private:
         Runner<FocImpl> runner;
     };

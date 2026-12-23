@@ -337,6 +337,37 @@ TEST_F(TestRunner, RegisteredObserverSeesThePhaseCurrentsWithTheLoopsMeasurement
     EXPECT_CALL(focMock, Disable());
 }
 
+TEST_F(TestRunner, AfterAnObserverStopsThePowerStageNoDutyIsWrittenUntilTheNextEnable)
+{
+    foc::Runner<foc::FocTorqueMock> runner{ inverterMock, encoderMock, focMock };
+    const foc::PhaseCurrents currents{ foc::Ampere{ 1.0f }, foc::Ampere{ -0.5f }, foc::Ampere{ -0.5f } };
+
+    EXPECT_CALL(focMock, Enable()).Times(2);
+    EXPECT_CALL(inverterMock, Start()).Times(2);
+    EXPECT_CALL(encoderMock, Read()).WillRepeatedly(Return(foc::Radians{ 0.0f }));
+    EXPECT_CALL(focMock, Calculate(_, _)).WillRepeatedly(Return(foc::PhasePwmDutyCycles{}));
+    EXPECT_CALL(focMock, MeasuredQuadratureCurrent()).WillRepeatedly(Return(foc::Ampere{ 0.0f }));
+
+    runner.RegisterPhaseCurrentsObserver([&runner](const foc::PhaseCurrents&, foc::Ampere, foc::Radians)
+        {
+            runner.StopPowerStage();
+        });
+    runner.Enable();
+
+    EXPECT_CALL(inverterMock, ThreePhasePwmOutput(_));
+    EXPECT_CALL(inverterMock, Stop());
+    inverterMock.TriggerPhaseCurrentsCallback(currents);
+    inverterMock.TriggerPhaseCurrentsCallback(currents);
+
+    runner.UnregisterPhaseCurrentsObserver();
+    runner.Enable();
+    EXPECT_CALL(inverterMock, ThreePhasePwmOutput(_));
+    inverterMock.TriggerPhaseCurrentsCallback(currents);
+
+    EXPECT_CALL(inverterMock, Stop());
+    EXPECT_CALL(focMock, Disable());
+}
+
 TEST_F(TestRunner, AnObserverRegisteredOverAnotherReplacesIt)
 {
     foc::Runner<foc::FocTorqueMock> runner{ inverterMock, encoderMock, focMock };
