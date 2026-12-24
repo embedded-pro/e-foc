@@ -16,6 +16,7 @@
 #include "hal/cortex_m/SystemTickTimerService.hpp"
 #include "hal/interfaces/Gpio.hpp"
 #include "hal_st/stm32fxxx/AnalogToDigitalPinStm.hpp"
+#include "hal_st/stm32fxxx/DigitalToAnalogPinStm.hpp"
 #include "hal_st/stm32fxxx/DmaStm.hpp"
 #include "hal_st/stm32fxxx/FdCanStm.hpp"
 #include "hal_st/stm32fxxx/GpioStm.hpp"
@@ -24,6 +25,7 @@
 #include "hal_st/stm32fxxx/UartStmDma.hpp"
 #include "hal_st/stm32fxxx/WatchDogStm.hpp"
 #include "hal_st/synchronous_stm32fxxx/SynchronousAdcStm.hpp"
+#include "hal_st/synchronous_stm32fxxx/SynchronousComparatorStm.hpp"
 #include "hal_st/synchronous_stm32fxxx/SynchronousQuadratureEncoderStm.hpp"
 #include "infra/util/HotSwapFunction.hpp"
 #include "services/tracer/SerialCommunicationOnSeggerRtt.hpp"
@@ -149,6 +151,8 @@ namespace application
         void ConfigureSamplingTrigger();
         void MonitorBoard(hal::AdcMultiChannel::Samples samples);
         void TripProtection(BoardProtectionReason reason);
+        static bool HardwareTripLatched();
+        static void ClearHardwareTrip();
 
         static services::CanBusError ToAdapterError(hal::FdCanStm::Error error);
 
@@ -171,6 +175,18 @@ namespace application
             {}
         };
 
+        struct OverCurrentTrip
+        {
+            OverCurrentTrip();
+
+            static hal::ComparatorBaseStm::Config ComparatorConfig();
+
+            hal::DacStm dac{ Peripheral::OvercurrentDacIndex };
+            hal::DigitalToAnalogPinImplStm threshold{ Peripheral::overcurrentDacChannel, dac, hal::DigitalToAnalogPinImplStm::internal };
+            // The current sampling owns the input pin, which stays analog for both
+            std::optional<hal::SynchronousComparatorStm> comparator;
+        };
+
         struct Peripherals
         {
             explicit Peripherals(PlatformFactoryImpl& platform);
@@ -186,6 +202,7 @@ namespace application
             drivers::Eeprom24xx eeprom{ eepromI2c, drivers::Eeprom24xx::Config{} };
 
             std::optional<AdcPhaseCurrentMeasurementImpl<PhaseCurrentAdc>> phaseCurrentAdc;
+            OverCurrentTrip overCurrentTrip;
             std::optional<hal::PwmStm> pwm;
             std::optional<QuadratureEncoderDecoratorImpl<hal::SynchronousQuadratureEncoderStm>> encoder;
             std::optional<services::MonitoredCanImpl<hal::FdCanStm::WithMaxRxBuffer<Resources::canReceiveBufferSize>>> canBus;

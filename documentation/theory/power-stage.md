@@ -2,9 +2,9 @@
 title: "The Power Stage — MOSFETs, Half-Bridges and Dead Time"
 type: theory
 status: draft
-version: 0.1.1
+version: 0.1.2
 component: "power-stage"
-date: 2026-11-05
+date: 2026-12-24
 ---
 
 | Field     | Value                                                 |
@@ -12,9 +12,9 @@ date: 2026-11-05
 | Title     | The Power Stage — MOSFETs, Half-Bridges and Dead Time |
 | Type      | theory                                                |
 | Status    | draft                                                 |
-| Version   | 0.1.1                                                 |
+| Version   | 0.1.2                                                 |
 | Component | power-stage                                           |
-| Date      | 2026-11-05                                            |
+| Date      | 2026-12-24                                            |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -287,17 +287,23 @@ but less than its rated 40 V.
 Sources: `BoardCharacteristics.hpp`, `targets/platform_implementations/ti/implementation/PlatformFactoryImpl.cpp`,
 `documentation/design/error-handling.md`, `documentation/design/watchdog.md`.
 
+The table describes the EK-TM4C1294XL control board. The NUCLEO-G474RE checks the bus voltage in software. An analog
+comparator on CUR_TOTAL gives it a hardware over-current trip.
+
 Three properties of this scheme matter in practice:
 
 - **Detection is once per PWM period.** The comparators sit on ADC steps triggered by the PWM. The software
-  check runs in the current interrupt: up to 50 µs pass between a fault and its detection. A wye winding sees at
+  check runs in the current interrupt: up to 50 µs pass between a fault and its detection. Only the
+  NUCLEO-G474RE's analog comparator does not wait for a sample. A wye winding sees at
   most $\tfrac{2}{3}V_{dc}$ across one phase (one leg high, two low). In that time, its current rises by up to
   $\tfrac{2}{3}V_{dc}\,T/L_s$. It is 0.75 A on the bench motor, 1.25 A on the Anaheim and **6.7 A on the
   low-inductance Teknic at 40 V**. The sense range has to cover the trip level plus that rise, or the fault
   current saturates the ADC before it is seen.
-- **The CUR_TOTAL comparator cannot see bus current on this board.** Its shunt carries the three low-side
-  returns, sampled at the PWM counter's zero where they sum to zero. Over-current protection rests on the
-  per-phase software check (`documentation/design/error-handling.md`).
+- **A sampled CUR_TOTAL comparator cannot see bus current.** Its shunt carries the three low-side returns. The
+  EK-TM4C1294XL samples them at the PWM counter's zero, where they sum to zero. There, over-current protection
+  rests on the per-phase software check (`documentation/design/error-handling.md`). The NUCLEO-G474RE's analog
+  comparator also sees the current while a high side conducts: motoring current and shoot-through. Current that
+  flows back into the bus still needs the per-phase check.
 - **A fault leaves the motor coasting**, not braked: every gate off, the bridge latched until the fault is
   cleared. The clear budget is three, restored after 10 s of clean running. A 250 ms dwell before a clear
   applies on platforms that report their protection status. The TI platform reports it as unknown, so there only

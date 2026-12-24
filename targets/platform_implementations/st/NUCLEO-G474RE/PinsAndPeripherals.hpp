@@ -1,7 +1,9 @@
 #pragma once
 
 #include "hal/interfaces/DutyCycle.hpp"
+#include "hal_st/stm32fxxx/ComparatorStm.hpp"
 #include "hal_st/stm32fxxx/DefaultClockNucleoG474xxx.hpp"
+#include "hal_st/stm32fxxx/DigitalToAnalogPinStm.hpp"
 #include "hal_st/stm32fxxx/GpioStm.hpp"
 #include "hal_st/stm32fxxx/PwmStm.hpp"
 #include MOTOR_BOARD_CHARACTERISTICS_HEADER
@@ -58,6 +60,15 @@ namespace application
         constexpr static uint32_t phaseCurrentAdcTrigger{ ADC_EXTERNALTRIG_T1_TRGO };
         constexpr static uint8_t PowerSupplyAdcIndex{ 3 };
         constexpr static uint32_t powerSupplyAdcChannel{ ADC_CHANNEL_12 };
+        // Comparator 3 shares its input pin with the total-current conversion; DAC 3 channel 1 is its internal threshold
+        constexpr static uint8_t OvercurrentComparatorIndex{ 3 };
+        constexpr static hal::ComparatorBaseStm::Config::InputPlus overcurrentComparatorInput{ hal::ComparatorBaseStm::Config::InputPlus::io2 };
+        constexpr static uint8_t OvercurrentDacIndex{ 3 };
+        constexpr static hal::DigitalToAnalogPinImplStm::Channel overcurrentDacChannel{ hal::DigitalToAnalogPinImplStm::Channel::channel1 };
+        // 20 mV is 0.1 A on the sense
+        constexpr static uint8_t overcurrentHysteresisMillivolts{ 20 };
+        // Eight samples at an eighth of the timer clock: 0.38 us
+        constexpr static uint8_t overcurrentBreakFilter{ 9 };
         constexpr static uint8_t DmaIndex{ 1 };
         constexpr static uint8_t PhaseCurrentDmaChannel{ 1 };
         constexpr static uint8_t phaseCurrentDmaRequest{ DMA_REQUEST_ADC1 };

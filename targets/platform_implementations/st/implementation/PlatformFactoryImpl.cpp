@@ -94,6 +94,21 @@ namespace application
             } }
     {}
 
+    PlatformFactoryImpl::OverCurrentTrip::OverCurrentTrip()
+    {
+        threshold.Set(Peripheral::overcurrentThresholdCounts);
+        comparator.emplace(Peripheral::OvercurrentComparatorIndex, hal::dummyPinStm, hal::dummyPinStm, hal::dummyPinStm, ComparatorConfig());
+    }
+
+    hal::ComparatorBaseStm::Config PlatformFactoryImpl::OverCurrentTrip::ComparatorConfig()
+    {
+        hal::ComparatorBaseStm::Config config;
+        config.inputPlus = Peripheral::overcurrentComparatorInput;
+        config.inputMinus = hal::ComparatorBaseStm::Config::InputMinus::dacInternal;
+        config.hysteresisMillivolts = Peripheral::overcurrentHysteresisMillivolts;
+        return config;
+    }
+
     PlatformFactoryImpl::Peripherals::Peripherals(PlatformFactoryImpl& platform)
         : cortex{ platform }
         , powerSupplyAdc{ powerSupplyConverter, Peripheral::powerSupplyAdcChannel, PowerSupplyAdcConfig() }
@@ -290,9 +305,14 @@ namespace application
         config.triggerOutput = hal::PwmStm::TriggerOutput::compareChannel4;
         config.deadTime.emplace();
         config.deadTime->duration = deadTime;
+        config.breakInput.emplace();
+        config.breakInput->activeHigh = true;
+        config.breakInput->filter = Peripheral::overcurrentBreakFilter;
+        config.breakInput->comparator = Peripheral::OvercurrentComparatorIndex;
 
         peripherals->pwm.emplace(Peripheral::PwmTimerIndex, infra::MakeRange(Peripheral::pwmPhases), config);
         peripherals->pwm->SetBaseFrequency(baseFrequency);
+        ClearHardwareTrip();
 
         ConfigureSamplingTrigger();
     }
@@ -312,12 +332,22 @@ namespace application
         const auto currentTotal = samples[currentTotalSample];
         const auto powerSupply = samples[powerSupplySample];
 
-        if (currentTotal > Peripheral::overcurrentThresholdCounts)
+        if (HardwareTripLatched() || currentTotal > Peripheral::overcurrentThresholdCounts)
             TripProtection(BoardProtectionReason::overCurrent);
         else if (powerSupply > Peripheral::overvoltageThresholdCounts)
             TripProtection(BoardProtectionReason::overVoltage);
         else if (powerSupply < Peripheral::undervoltageThresholdCounts)
             TripProtection(BoardProtectionReason::underVoltage);
+    }
+
+    bool PlatformFactoryImpl::HardwareTripLatched()
+    {
+        return LL_TIM_IsActiveFlag_BRK(hal::peripheralTimer[Peripheral::PwmTimerIndex - 1]) != 0;
+    }
+
+    void PlatformFactoryImpl::ClearHardwareTrip()
+    {
+        LL_TIM_ClearFlag_BRK(hal::peripheralTimer[Peripheral::PwmTimerIndex - 1]);
     }
 
     void PlatformFactoryImpl::TripProtection(BoardProtectionReason reason)
@@ -425,7 +455,7 @@ namespace application
 
     void PlatformFactoryImpl::ThreePhasePwmOutput(const foc::PhasePwmDutyCycles& dutyPhases)
     {
-        if (protectionTripped)
+        if (protectionTripped || HardwareTripLatched())
             return;
 
         const auto readable = foc::KeepLowSideShuntsReadable(dutyPhases, Peripheral::maxReadableDuty, Peripheral::maxDuty);
@@ -433,18 +463,20 @@ namespace application
 
         peripherals->pwm->Start(readable.a, readable.b, readable.c);
 
-        if (protectionTripped)
+        // Starting the PWM enables the outputs again, also when a trip came during the start
+        if (protectionTripped || HardwareTripLatched())
             CutPowerStage();
     }
 
     void PlatformFactoryImpl::Start()
     {
-        if (protectionTripped)
+        if (protectionTripped || HardwareTripLatched())
             return;
 
         peripherals->pwm->Start(hal::DutyCycle::FromPercent(1), hal::DutyCycle::FromPercent(1), hal::DutyCycle::FromPercent(1));
 
-        if (protectionTripped)
+        // Starting the PWM enables the outputs again, also when a trip came during the start
+        if (protectionTripped || HardwareTripLatched())
             CutPowerStage();
     }
 
@@ -452,6 +484,11 @@ namespace application
     {
         peripherals->pwm->Stop();
         shuntReadout.ClearSlopes();
+
+        if (HardwareTripLatched())
+            TripProtection(BoardProtectionReason::overCurrent);
+
+        ClearHardwareTrip();
         protectionTripped = false;
     }
 
@@ -517,7 +554,7 @@ namespace application
 
     PlatformFactory::BoardProtectionState PlatformFactoryImpl::BoardProtectionStatus()
     {
-        return EvaluateBoardProtection(protectionTripped, false, ProtectionLimits(), [this]()
+        return EvaluateBoardProtection(protectionTripped, HardwareTripLatched(), ProtectionLimits(), [this]()
             {
                 return PowerSupplyVoltage();
             });
