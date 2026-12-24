@@ -2,9 +2,9 @@
 title: "Software-in-the-Loop Design"
 type: design
 status: accepted
-version: 1.16.2
+version: 1.16.3
 component: "software-in-the-loop"
-date: 2026-12-23
+date: 2026-12-24
 ---
 
 | Field     | Value                       |
@@ -12,9 +12,9 @@ date: 2026-12-23
 | Title     | Software-in-the-Loop Design |
 | Type      | design                      |
 | Status    | accepted                    |
-| Version   | 1.16.2                      |
+| Version   | 1.16.3                      |
 | Component | software-in-the-loop        |
-| Date      | 2026-12-23                  |
+| Date      | 2026-12-24                  |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -1136,6 +1136,10 @@ the same plant model:
   CAN round trip does. Thus an alignment ending and an enable starting never land on the same tick.
 - Steps, windows and metrics are those of the scenarios: the same response windows, the same
   metric functions, the same limits.
+- The nominal plant is ideal: each duty acts at once, the bridge has no dead time, and the sensors have
+  no noise or steps. Its limits therefore show the control law alone. Every law also steps on the
+  bench motor with the board's duty delay, dead time and its compensation, current-sense chain, and
+  encoder counts. Those limits show what the board gives.
 
 Run against the scenarios they replace, the two agree to the printed precision. The speed step of
 the PID law rises in 8 ms and overshoots by 9.37 % in both. The hot winding's online resistance
