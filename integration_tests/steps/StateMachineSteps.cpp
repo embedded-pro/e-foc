@@ -33,6 +33,12 @@ WHEN(R"(the calibrate command is issued)")
         << "Calibrate command did not complete within 60s";
 }
 
+WHEN(R"(a full calibration is attempted)")
+{
+    // A refused step is the outcome some scenarios look for, so the answer is not checked here
+    (void)context.Get<Fixture>().SendCommandWhenFree(can::focCalibrateId, {}, std::chrono::seconds{ 60 });
+}
+
 THEN(R"(the state machine shall be in the Ready state)")
 {
     auto& fixture = context.Get<Fixture>();

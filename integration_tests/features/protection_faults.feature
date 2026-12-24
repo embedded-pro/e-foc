@@ -39,6 +39,42 @@ Feature: Board Protection Faults
       | overcurrent     | over_current_trip_ampere      | 0.5   | 1.0   |
 
   @sil @REQ-LCY-003
+  Scenario: A fault that returns at each start can be cleared three times, then never again
+    Given a nominal motor plant
+    And a motor plant with:
+      | over_voltage_trip_volts | 35.0 |
+    And the motor is already calibrated
+    And the motor boots in torque mode
+    When the target boots
+    And the rotor is aligned
+    And the motor start command is issued
+    Then the state machine shall report an overvoltage fault
+    When the fault is cleared
+    Then the state machine shall be in the Ready state
+    When the motor start command is issued
+    Then the state machine shall report an overvoltage fault
+    When the fault is cleared
+    Then the state machine shall be in the Ready state
+    When the motor start command is issued
+    Then the state machine shall report an overvoltage fault
+    When the fault is cleared
+    Then the state machine shall be in the Ready state
+    When the motor start command is issued
+    Then the state machine shall report an overvoltage fault
+    And the drive shall refuse to clear the fault
+    And the motor shall refuse to run
+
+  @sil @REQ-LCY-003
+  Scenario: A fault cleared on a drive that was never calibrated returns to Idle
+    Given a disconnected motor plant
+    And the motor boots in torque mode
+    When the target boots
+    And a full calibration is attempted
+    Then the state machine shall report a calibration fault
+    When the fault is cleared
+    Then the state machine shall be in the Idle state
+
+  @sil @REQ-LCY-003
   Scenario: A healthy plant within its protection limits keeps running
     Given a nominal motor plant
     And a motor plant with:
