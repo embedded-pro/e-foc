@@ -73,8 +73,12 @@ namespace application
 
         env.pending.Accept(command.onDone);
         calibrating.pendingData = command.data;
-        calibrating.pendingData.coggingTorque = held.coggingTorque;
-        calibrating.pendingData.coggingTorqueScale = held.coggingTorqueScale;
+        // The map is binned over one electrical period, so another pole-pair count puts it at other rotor positions
+        if (command.data.polePairs == held.polePairs)
+        {
+            calibrating.pendingData.coggingTorque = held.coggingTorque;
+            calibrating.pendingData.coggingTorqueScale = held.coggingTorqueScale;
+        }
         calibrating.pendingData.inertia = held.inertia;
         calibrating.pendingData.frictionViscous = held.frictionViscous;
         calibrating.pendingData.frictionCoulomb = held.frictionCoulomb;

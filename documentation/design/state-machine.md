@@ -2,9 +2,9 @@
 title: "Service: FOC State Machine"
 type: design
 status: draft
-version: 0.13.1
+version: 0.13.2
 component: state-machine
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value                      |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Service: FOC State Machine |
 | Type      | design                     |
 | Status    | draft                      |
-| Version   | 0.13.1                     |
+| Version   | 0.13.2                     |
 | Component | state-machine              |
-| Date      | 2026-11-26                 |
+| Date      | 2026-12-24                 |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -376,7 +376,8 @@ ran on zero offsets. On the reference board, this left +25, −17 and +45 mA unc
 was in the current loop and in the phase-A current that the resistance estimate uses. The electrical
 identification over CAN keeps the cogging map, the mechanical parameters and the loop bandwidths of the
 record. It measures none of them. Replacing an inertia entered or identified earlier with nothing would
-leave a speed or position mode uncalibrated again.
+leave a speed or position mode uncalibrated again. If it finds another pole-pair count, it drops the cogging
+map, as an edit of the pole-pair count does.
 
 The cogging map is measured with the speed loop configured from the identified mechanics. A run that
 measures no map does not fail the calibration ([Service: Cogging Compensation](service-cogging-compensation.md)).
