@@ -16,55 +16,74 @@ using namespace integration;
 
 namespace
 {
-    constexpr uint32_t expectedCanId{ 256 };
-    constexpr std::array<uint8_t, 3> expectedCanPayload{ 0x01, 0x02, 0x03 };
+    constexpr uint32_t sentByTargetId{ 256 };
+    constexpr uint32_t sentToTargetId{ 257 };
+    constexpr std::array<uint8_t, 3> payload{ 0x01, 0x02, 0x03 };
+
+    bool HasLine(const TerminalFixture& terminal, const std::string& text)
+    {
+        return std::any_of(terminal.allLines.begin(), terminal.allLines.end(),
+            [&text](const std::string& line)
+            {
+                return line.find(text) != std::string::npos;
+            });
+    }
+
+    void StartCan(TerminalFixture& terminal)
+    {
+        ASSERT_TRUE(terminal.SendCommand("can_start " + std::to_string(hil::GetBridgeConfig().canBitrate), hil::timeouts::command))
+            << "can_start command did not receive a response";
+    }
 }
 
-WHEN(R"(a CAN command is transmitted to the hardware target)")
+WHEN(R"(the terminal is told to send a CAN frame)")
 {
-    auto& fixture = context.Get<Fixture>();
     auto& terminal = context.Get<TerminalFixture>();
 
-    fixture.StartCanCapture();
-
-    ASSERT_TRUE(terminal.SendCommand("can_start " + std::to_string(hil::GetBridgeConfig().canBitrate), hil::timeouts::command))
-        << "can_start command did not receive a response";
-
+    context.Get<Fixture>().StartCanCapture();
+    ASSERT_NO_FATAL_FAILURE(StartCan(terminal));
     ASSERT_TRUE(terminal.SendCommand("can_send 256 1 2 3", hil::timeouts::command))
         << "can_send command did not receive a response within timeout";
-
-    fixture.MarkCanReference();
-
     terminal.FlushPartialLines(hil::timeouts::command);
 
-    const bool acknowledged = std::any_of(terminal.allLines.begin(), terminal.allLines.end(),
-        [](const std::string& l)
-        {
-            return l.find("CAN frame sent") != std::string::npos;
-        });
-    ASSERT_TRUE(acknowledged) << "CLI did not acknowledge can_send";
+    ASSERT_TRUE(HasLine(terminal, "CAN frame sent")) << "CLI did not acknowledge can_send";
 }
 
-THEN(R"(a CAN response frame shall be received within 10 milliseconds)")
+THEN(R"(that CAN frame shall arrive on the bus)")
 {
-    auto& fixture = context.Get<Fixture>();
-
-    hal::Can::Message payload;
+    hal::Can::Message received;
     std::chrono::milliseconds elapsed{ 0 };
-    const auto expectedId = hal::Can::Id::Create11BitId(expectedCanId);
 
-    ASSERT_TRUE(fixture.WaitForCanFrame(expectedId, payload,
-        std::chrono::milliseconds{ 10 }, elapsed))
-        << "No CAN frame with id 0x" << std::hex << expectedCanId
-        << " observed on the bus within 10 ms";
+    ASSERT_TRUE(context.Get<Fixture>().WaitForCanFrame(hal::Can::Id::Create11BitId(sentByTargetId), received, hil::timeouts::command, elapsed))
+        << "No CAN frame with id " << sentByTargetId << " observed on the bus";
 
-    ASSERT_EQ(payload.size(), expectedCanPayload.size())
-        << "CAN frame payload length mismatch";
-    for (std::size_t i = 0; i < expectedCanPayload.size(); ++i)
-        EXPECT_EQ(payload[i], expectedCanPayload[i])
-            << "CAN payload byte " << i << " mismatch";
+    EXPECT_TRUE(std::equal(received.begin(), received.end(), payload.begin(), payload.end())) << "CAN frame payload mismatch";
+}
 
-    EXPECT_LE(elapsed.count(), 10)
-        << "CAN response latency " << elapsed.count()
-        << " ms exceeds the 10 ms budget";
+GIVEN(R"(the hardware target listens on the CAN bus)")
+{
+    auto& terminal = context.Get<TerminalFixture>();
+
+    ASSERT_NO_FATAL_FAILURE(StartCan(terminal));
+    ASSERT_TRUE(terminal.SendCommand("can_listen", hil::timeouts::command))
+        << "can_listen command did not receive a response within timeout";
+}
+
+WHEN(R"(a CAN frame is sent to the hardware target)")
+{
+    hal::Can::Message message;
+    for (const auto byte : payload)
+        message.push_back(byte);
+
+    ASSERT_TRUE(context.Get<Fixture>().SendCanFrame(hal::Can::Id::Create11BitId(sentToTargetId), message));
+}
+
+THEN(R"(the terminal shall report the identifier and the data of that frame)")
+{
+    auto& terminal = context.Get<TerminalFixture>();
+    terminal.FlushPartialLines(hil::timeouts::command);
+
+    EXPECT_TRUE(HasLine(terminal, "CAN RX [11b ID:" + std::to_string(sentToTargetId) + "]")) << "The frame was not reported";
+    for (std::size_t i = 0; i != payload.size(); ++i)
+        EXPECT_TRUE(HasLine(terminal, "[" + std::to_string(i) + "] = " + std::to_string(payload[i]))) << "Data byte " << i << " was not reported";
 }

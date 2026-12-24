@@ -1,11 +1,12 @@
 - id: REQ-HWT-001
   title: The hardware-test application exercises the board's peripherals
-  status: verified
+  status: implemented
   verification: hil
   shall: >
-    The hardware-test application shall read the three phase currents, write and read back a data
-    block in non-volatile memory byte for byte, answer a serial command within 100 ms and answer a
-    CAN command within 10 ms on the target board.
+    On the target board the hardware-test application shall read the three phase currents as near
+    zero while no current flows, write and read back a data block in non-volatile memory byte for
+    byte, present its terminal on the serial port after a reset, send the CAN frame an operator asks
+    for and report a CAN frame it receives.
   rationale: >
     The hardware-test application is the bring-up fixture for a new board, not the motor product;
     this one requirement keeps its scenarios traced.

@@ -60,7 +60,6 @@ namespace integration
             std::chrono::milliseconds& outElapsed);
 
         void StartCanCapture();
-        void MarkCanReference();
 
         struct CaptureMark
         {
@@ -94,7 +93,6 @@ namespace integration
         void Pause(std::chrono::milliseconds duration);
 
         TargetInteractor& interactor;
-        std::chrono::steady_clock::time_point canReference{};
         std::chrono::steady_clock::time_point lastStatusRequest{};
         static constexpr uint16_t kAssumedServerNodeId{ 1 };
 

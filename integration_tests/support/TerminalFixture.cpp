@@ -29,7 +29,7 @@ namespace integration
 
     bool TerminalFixture::FlushPartialLines(std::chrono::milliseconds timeout)
     {
-        const auto linesBeforeFlush = allLines;
+        const auto linesBeforeFlush = interactor.SerialLines();
         const bool ok = interactor.DrainSerial(timeout);
         SyncLines();
         allLines.insert(allLines.begin(), linesBeforeFlush.begin(), linesBeforeFlush.end());

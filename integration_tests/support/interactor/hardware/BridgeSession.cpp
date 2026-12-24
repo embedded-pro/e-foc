@@ -416,13 +416,18 @@ namespace hil
                 break;
         }
 
-        if (!serialBuffer.empty())
-        {
-            if (serialBuffer.back() == '\r')
-                serialBuffer.pop_back();
-            EmitSerialLine(std::move(serialBuffer));
-            serialBuffer.clear();
-        }
+        EmitUnterminatedLine();
+    }
+
+    void BridgeSession::EmitUnterminatedLine()
+    {
+        if (serialBuffer.empty())
+            return;
+
+        if (serialBuffer.back() == '\r')
+            serialBuffer.pop_back();
+        EmitSerialLine(std::move(serialBuffer));
+        serialBuffer.clear();
     }
 
     void BridgeSession::TransmitSerial(const std::string& payload)
@@ -441,12 +446,16 @@ namespace hil
             SerialLogger::Instance().ApiCall(os.str());
         }
 
+        auto lineInProgress = std::move(serialBuffer);
         ClearSerialLines();
+        serialBuffer = std::move(lineInProgress);
         RunUntil([]
             {
                 return false;
             },
             timeout);
+        // The target ends a line only when it starts the next one
+        EmitUnterminatedLine();
 
         const bool ok = !serialLines.empty();
         {
