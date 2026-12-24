@@ -151,7 +151,6 @@ namespace application
         void ConfigureSamplingTrigger();
         void MonitorBoard(hal::AdcMultiChannel::Samples samples);
         void TripProtection(BoardProtectionReason reason);
-        static void RouteHardwareTrip();
         static bool HardwareTripLatched();
         static void ClearHardwareTrip();
 
