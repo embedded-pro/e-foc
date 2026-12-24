@@ -2,9 +2,9 @@
 title: "CAN Service Layer Design"
 type: design
 status: draft
-version: 0.25.6
+version: 0.25.7
 component: can-service
-date: 2026-12-23
+date: 2026-12-24
 ---
 
 | Field     | Value                    |
@@ -12,9 +12,9 @@ date: 2026-12-23
 | Title     | CAN Service Layer Design |
 | Type      | design                   |
 | Status    | draft                    |
-| Version   | 0.25.6                   |
+| Version   | 0.25.7                   |
 | Component | can-service              |
-| Date      | 2026-12-23               |
+| Date      | 2026-12-24               |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -129,7 +129,7 @@ translates each command the server decodes into the matching state machine call:
   - a start-up setting or the telemetry rate from the stored configuration.
   The read-only parameters report, never flagged automatic:
   - the current offsets and the cogging-map peak from the calibration record in RAM;
-  - the active mode's online estimates (0 in torque mode, which runs none);
+  - the active mode's online estimates (0 until they settle, and in torque mode, which runs none);
   - the control-loop statistics of the platform diagnostics;
   - the reset cause the platform reported at start-up.
 - Calibrate → calibration on the active mode's state machine, answered when the sequence ends. The answer is
