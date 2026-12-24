@@ -6,6 +6,19 @@ namespace foc
     namespace
     {
         constexpr float half = 0.5f;
+
+        // The isolated star point: the connected phases sum to zero, and their differences follow the line voltages
+        foc::ThreePhase WithoutOpenPhases(const foc::ThreePhase& phases, const OpenPhases& open)
+        {
+            const auto connected = 3 - static_cast<int>(open.a) - static_cast<int>(open.b) - static_cast<int>(open.c);
+            if (connected == 0)
+                return {};
+
+            const auto sum = (open.a ? 0.0f : phases.a) + (open.b ? 0.0f : phases.b) + (open.c ? 0.0f : phases.c);
+            const auto mean = sum / static_cast<float>(connected);
+
+            return { open.a ? 0.0f : phases.a - mean, open.b ? 0.0f : phases.b - mean, open.c ? 0.0f : phases.c - mean };
+        }
     }
 
     void ElectricalPlant::SetPowerStage(const PowerStageConfig& config)
@@ -62,10 +75,9 @@ namespace foc
         ib = foc::Ampere{ iAbc.b };
         ic = foc::Ampere{ iAbc.c };
 
-        ApplyOpenPhases();
-
         if (openPhases.Any())
         {
+            ApplyOpenPhases();
             const auto masked = park.Forward(clarke.Forward(foc::ThreePhase{ ia.Value(), ib.Value(), ic.Value() }), cosEnd, sinEnd);
             id = masked.d;
             iq = masked.q;
@@ -91,13 +103,11 @@ namespace foc
             (-winding.resistance * current.d + speed * winding.inductanceQ * current.q) / winding.inductanceD - speed * current.q,
             (-winding.resistance * current.q - speed * winding.inductanceD * current.d - speed * winding.fluxLinkage) / winding.inductanceQ + speed * current.d
         };
-        const auto phases = clarke.Inverse(park.Inverse(rate, cosTheta, sinTheta));
+        auto phases = clarke.Inverse(park.Inverse(rate, cosTheta, sinTheta));
+        if (openPhases.Any())
+            phases = WithoutOpenPhases(phases, openPhases);
 
-        return {
-            foc::AmperePerSecond{ openPhases.a ? 0.0f : phases.a },
-            foc::AmperePerSecond{ openPhases.b ? 0.0f : phases.b },
-            foc::AmperePerSecond{ openPhases.c ? 0.0f : phases.c }
-        };
+        return { foc::AmperePerSecond{ phases.a }, foc::AmperePerSecond{ phases.b }, foc::AmperePerSecond{ phases.c } };
     }
 
     foc::RotatingFrame ElectricalPlant::LastDqCurrents() const
@@ -124,11 +134,10 @@ namespace foc
 
     void ElectricalPlant::ApplyOpenPhases()
     {
-        if (openPhases.a)
-            ia = foc::Ampere{ 0.0f };
-        if (openPhases.b)
-            ib = foc::Ampere{ 0.0f };
-        if (openPhases.c)
-            ic = foc::Ampere{ 0.0f };
+        const auto phases = WithoutOpenPhases(foc::ThreePhase{ ia.Value(), ib.Value(), ic.Value() }, openPhases);
+
+        ia = foc::Ampere{ phases.a };
+        ib = foc::Ampere{ phases.b };
+        ic = foc::Ampere{ phases.c };
     }
 }
