@@ -2,9 +2,9 @@
 title: "Cogging and Other Motor Imperfections"
 type: theory
 status: draft
-version: 0.1.2
+version: 0.1.3
 component: "cogging-and-motor-imperfections"
-date: 2026-11-09
+date: 2026-12-24
 ---
 
 | Field     | Value                                 |
@@ -12,9 +12,9 @@ date: 2026-11-09
 | Title     | Cogging and Other Motor Imperfections |
 | Type      | theory                                |
 | Status    | draft                                 |
-| Version   | 0.1.2                                 |
+| Version   | 0.1.3                                 |
 | Component | cogging-and-motor-imperfections       |
-| Date      | 2026-11-09                            |
+| Date      | 2026-12-24                            |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -161,7 +161,7 @@ $$
 
 24 × 4 mN·m = 0.096 N·m/rad on the bench. A position setpoint between two detents sits on a slope that pushes the
 rotor away. The loop holds it only if its own stiffness is larger. For the cascade, the stiffness is
-$2 J\,\omega_{bw}^s\,\omega_{bw}^p$, 0.046 N·m/rad at the default 100 rad/s speed and 18.8 rad/s position
+$2 J\,\omega_{bw}^s\,\omega_{bw}^p$, 0.047 N·m/rad at the default 100 rad/s speed and 18.8 rad/s position
 bandwidths. That is half the cogging's, and the rotor steps between detents instead
 (`documentation/theory/position-loop-pid.md`, *Limitations & Assumptions*). Holding without the map would take a
 speed bandwidth above about 210 rad/s.
@@ -307,8 +307,8 @@ The bench motor, 24 detents a revolution (consistent with 12 slots and 8 poles),
 3. **Speed ripple without compensation.** $0.004 / (12.4\times10^{-6} \times 24 \times 10) = 1.34$ rad/s, 13 % of
    the speed.
 4. **Detent stiffness.** $24 \times 0.004 = 0.096$ N·m/rad against the position cascade's
-   $2 \times 12.4\times10^{-6} \times 50 \times 18.8 = 0.023$ N·m/rad: a setpoint between detents is lost without
-   the map and held with it.
+   $2 \times 12.4\times10^{-6} \times 100 \times 18.8 = 0.047$ N·m/rad, half of it: a setpoint between detents is
+   lost without the map and held with it.
 5. **Map fidelity.** Eight bins per cogging period lose 2.5 % of the fundamental. The residual after
    compensation is a few per cent of 4 mN·m, about 0.1 mN·m, at the level of the map's noise floor.
 
