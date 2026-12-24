@@ -182,14 +182,14 @@ namespace tool
                 });
         }
 
-        void OrderSlidingModePair(std::vector<SettingChange>& settings, std::optional<float> heldSwitchingGain)
+        void OrderSlidingModePair(std::vector<SettingChange>& settings, std::optional<float> heldBoundaryLayer)
         {
             const auto gain = Find(settings, FocParameter::currentSwitchingGain);
             const auto boundary = Find(settings, FocParameter::currentBoundaryLayer);
             if (gain == settings.end() || boundary == settings.end())
                 return;
 
-            const bool boundaryFirst = heldSwitchingGain.value_or(gain->value) < boundary->value;
+            const bool boundaryFirst = heldBoundaryLayer.value_or(0.0f) < boundary->value;
             if (boundaryFirst != (boundary < gain))
                 std::iter_swap(gain, boundary);
         }
@@ -488,7 +488,7 @@ namespace tool
             if (const auto problem = SlidingModeProblem(settings, edits); !problem.empty())
                 return ChangePlan{ {}, problem };
 
-            OrderSlidingModePair(settings, edits.heldSwitchingGain);
+            OrderSlidingModePair(settings, edits.heldBoundaryLayer);
         }
 
         ChangePlan plan;

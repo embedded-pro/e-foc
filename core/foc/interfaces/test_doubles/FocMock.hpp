@@ -13,7 +13,7 @@ namespace foc
         MOCK_METHOD(void, Enable, (), (override));
         MOCK_METHOD(void, Disable, (), (override));
         MOCK_METHOD(void, SetPoint, (IdAndIqPoint), (override));
-        MOCK_METHOD(void, SetCurrentTunings, (const CurrentLoopTunings& tunings), (override));
+        MOCK_METHOD(SelectResult, SetCurrentTunings, (const CurrentLoopTunings& tunings), (override));
         MOCK_METHOD(SelectResult, SelectCurrentAlgorithm, (CurrentAlgorithm algorithm), (override));
         MOCK_METHOD(CurrentAlgorithm, ActiveCurrentAlgorithm, (), (const, override));
         MOCK_METHOD(MotionObservation, ObserveMotion, (), (const, override));
@@ -38,7 +38,7 @@ namespace foc
         MOCK_METHOD(void, Enable, (), (override));
         MOCK_METHOD(void, Disable, (), (override));
         MOCK_METHOD(void, SetPoint, (RadiansPerSecond), (override));
-        MOCK_METHOD(void, SetCurrentTunings, (const CurrentLoopTunings& tunings), (override));
+        MOCK_METHOD(SelectResult, SetCurrentTunings, (const CurrentLoopTunings& tunings), (override));
         MOCK_METHOD(SelectResult, SetSpeedTunings, (const SpeedLoopTunings& tunings), (override));
         MOCK_METHOD(SelectResult, SelectCurrentAlgorithm, (CurrentAlgorithm algorithm), (override));
         MOCK_METHOD(CurrentAlgorithm, ActiveCurrentAlgorithm, (), (const, override));
@@ -81,7 +81,7 @@ namespace foc
         MOCK_METHOD(void, Enable, (), (override));
         MOCK_METHOD(void, Disable, (), (override));
         MOCK_METHOD(void, SetPoint, (Radians), (override));
-        MOCK_METHOD(void, SetCurrentTunings, (const CurrentLoopTunings& tunings), (override));
+        MOCK_METHOD(SelectResult, SetCurrentTunings, (const CurrentLoopTunings& tunings), (override));
         MOCK_METHOD(SelectResult, SetSpeedTunings, (const SpeedLoopTunings& tunings), (override));
         MOCK_METHOD(SelectResult, SetPositionTunings, (const PositionLoopTunings& tunings), (override));
         MOCK_METHOD(SelectResult, SelectCurrentAlgorithm, (CurrentAlgorithm algorithm), (override));

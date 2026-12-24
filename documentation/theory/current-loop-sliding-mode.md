@@ -2,9 +2,9 @@
 title: "Current Loop — A3: Sliding-Mode"
 type: theory
 status: draft
-version: 1.0.1
+version: 1.0.2
 component: "current-loop-sliding-mode"
-date: 2026-10-30
+date: 2026-12-24
 ---
 
 | Field     | Value                           |
@@ -12,9 +12,9 @@ date: 2026-10-30
 | Title     | Current Loop — A3: Sliding-Mode |
 | Type      | theory                          |
 | Status    | draft                           |
-| Version   | 1.0.1                           |
+| Version   | 1.0.2                           |
 | Component | current-loop-sliding-mode       |
-| Date      | 2026-10-30                      |
+| Date      | 2026-12-24                      |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -119,6 +119,10 @@ monotonically, without crossing the surface, when $0 \le \lambda - K_{sw}/\phi <
 $K_{sw} \le \lambda\,\phi$; it still converges, alternating in sign, while $K_{sw} < (1 + \lambda)\,\phi$.
 The shipped defaults are $K_{sw} = 0.2$ A and $\phi = 0.5$ A; at the default bandwidth
 $\lambda \approx 0.73$, so the ratio $0.4$ leaves a monotonic approach.
+
+One period of duty delay tightens this. The loop gain per sample, $1 - \lambda + K_{sw}/\phi$, then has to
+stay below 1. On both reference motors the loop is quiet at 0.97 and oscillates at 1.07. The drive accepts
+up to 0.9.
 
 **Robustness**: Insensitive to $R_s/L_s$ mismatch as long as mismatch is bounded by $K_{sw}$.
 Covers $\pm 50\%$ thermal variation in $R_s$ and the initial RLS convergence transient.

@@ -80,6 +80,12 @@ namespace foc
                 active);
         }
 
+    protected:
+        const Parameters& ConfiguredParameters() const
+        {
+            return parameters;
+        }
+
     private:
         using Storage = std::variant<Controllers...>;
 

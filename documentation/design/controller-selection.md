@@ -382,6 +382,19 @@ below the boundary layer. The ratio of the two is therefore bounded by design. T
 handled by feedforward rather than by a larger switching gain. It is also why a setting that would bring
 the switching gain to the boundary layer is refused rather than stored.
 
+**Stability limit.** With one period of duty delay, the current loop oscillates once its gain per sample
+reaches 1. A setting or a selection beyond these limits is refused with *invalidParameters*. Here $T_s$ is
+the control period:
+
+| Algorithm          | Limit                                                              | At 20 kHz                                 |
+|--------------------|--------------------------------------------------------------------|-------------------------------------------|
+| PID, Decoupled PID | $\omega_{bw} T_s \le 0.75$                                         | 15000 rad/s                               |
+| Sliding-mode       | $1 - e^{-\omega_{bw} T_s} + K_{sw}/\phi \le 0.9$                   | gain 0.31 A at 6283 rad/s and layer 0.5 A |
+| Deadbeat           | none: the bandwidth sets only the voltage estimate                 | none                                      |
+
+An uncalibrated drive accepts a setting without this check. The check then runs when the motor model is
+applied. A drive that already stores a setting beyond the limit runs the loop at its automatic tuning.
+
 **Speed loop:**
 
 | Knob                     | Default   | Consumed by             |
