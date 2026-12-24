@@ -39,18 +39,19 @@ namespace foc
         const SpeedLqi::OutputVector measured{ context.measured.Value() };
         const SpeedLqi::OutputVector reference{ context.reference.Value() };
 
-        const auto control = lqi.ComputeControl(state, reference, measured).at(0, 0);
+        const auto demanded = lqi.ComputeControl(state, reference, measured).at(0, 0) * parameters.maxCurrent.Value();
+        const auto current = LimitToCurrentEnvelope(demanded, std::min(parameters.maxCurrent, context.currentLimit));
 
-        if (math::Abs(control) > 1.0f)
+        if (math::Abs(demanded) > math::Abs(current.Value()))
         {
-            const auto excess = control - std::clamp(control, -1.0f, 1.0f);
+            const auto excess = (demanded - current.Value()) / parameters.maxCurrent.Value();
             const auto error = context.reference.Value() - context.measured.Value();
             // Hold the integral while the error drives further out; else set it to put the command on the limit
             const auto correction = error * excess > 0.0f ? -error : excess / lqi.GetGainIntegral().at(0, 0);
             lqi.ComputeControl(state, SpeedLqi::OutputVector{ context.measured.Value() + correction }, measured);
         }
 
-        return LimitToCurrentEnvelope(control * parameters.maxCurrent.Value(), parameters.maxCurrent);
+        return current;
     }
 
     LqiSpeedController::SpeedLqi LqiSpeedController::Inert()

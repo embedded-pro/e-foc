@@ -308,3 +308,28 @@ TEST(TestDriveLimits, a_quick_stop_brakes_a_torque_mode_rotor_against_its_speed)
     EXPECT_LE(response->readyMs, response->belowStoppedMs + 11.0f);
     EXPECT_FALSE(mil.HasFault());
 }
+
+TEST(TestDriveLimits, no_speed_law_winds_up_against_a_derated_current_limit)
+{
+    constexpr float target{ 200.0f };
+
+    for (const auto& [algorithm, name] : { std::pair{ foc::SpeedAlgorithm::pid, "pid" }, std::pair{ foc::SpeedAlgorithm::lqi, "lqi" },
+             std::pair{ foc::SpeedAlgorithm::adrc, "adrc" }, std::pair{ foc::SpeedAlgorithm::twoDof, "twodof" } })
+    {
+        SCOPED_TRACE(name);
+        mil::ModelInTheLoop mil{ mil::Scenario{}.Recorded(recordRateHz, recordSamples).Calibrated().BootsIn(state_machine::ControlMode::speed).SpeedLoop(algorithm) };
+
+        ASSERT_TRUE(mil.Align());
+        mil.ControlMode().Commands().LimitCurrent(foc::Ampere{ 0.5f });
+        ASSERT_TRUE(mil.Enable());
+        ASSERT_TRUE(mil.SetSpeed(target));
+        ASSERT_TRUE(mil.CaptureAfterSetpoint(800.0f));
+
+        const auto overshoot = PeakSpeed(mil.Trace()) / target - 1.0f;
+        std::fprintf(stderr, "[METRIC] mil limits derated law=%s overshoot=%.4f final=%.3f\n", name, overshoot, FinalSpeed(mil.Trace()));
+
+        EXPECT_LE(overshoot, 0.05f);
+        EXPECT_NEAR(FinalSpeed(mil.Trace()), target, 0.02f * target);
+        EXPECT_TRUE(mil.Disable());
+    }
+}
