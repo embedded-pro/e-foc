@@ -29,6 +29,8 @@ namespace services
         bool FollowedField() const;
         void CalculateAlignmentOffset();
         void ProcessPosition(const foc::PhaseCurrents& currents);
+        void DetectSettlement(float positionChange, const foc::PhaseCurrents& currents);
+        void EndUnsettledHold();
         void Settle();
         void Decide();
         bool CarriesNoCurrent() const;
@@ -61,6 +63,8 @@ namespace services
             float a{ 0.0f };
             float b{ 0.0f };
             float c{ 0.0f };
+
+            void Add(const foc::PhaseCurrents& currents);
         };
 
         struct Hold
@@ -68,6 +72,9 @@ namespace services
             bool first{ false };
             std::size_t samples = 0;
             foc::Radians firstPosition{ 0.0f };
+            PhaseValues sums;
+            std::size_t summed = 0;
+            bool unsettled{ false };
         };
 
         PhaseValues settledSums;

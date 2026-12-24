@@ -2,9 +2,9 @@
 title: "Service: Motor Alignment"
 type: design
 status: draft
-version: 0.4.1
+version: 0.4.2
 component: service-alignment
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value                    |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Service: Motor Alignment |
 | Type      | design                   |
 | Status    | draft                    |
-| Version   | 0.4.1                    |
+| Version   | 0.4.2                    |
 | Component | service-alignment        |
-| Date      | 2026-11-26               |
+| Date      | 2026-12-24               |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -99,7 +99,7 @@ Settlement detection is a simple sliding window state machine. At each sampling 
 2. The absolute difference between the current and previous position sample is computed.
 3. If this difference is below the settled threshold, the consecutive-settlement counter is incremented; otherwise the counter is reset to zero.
 4. If the counter reaches the settled count, the rotor is declared settled.
-5. If the total sample count reaches the max samples without settlement, a timeout is declared.
+5. If the total sample count reaches the max samples without settlement, the run fails. The phase currents are judged first (Phase Continuity Check).
 6. If any phase current in a sample exceeds the inverter's maximum supported current, the injection is aborted immediately and the timeout path is taken. Alignment drives an open-loop voltage with no current regulation, so this per-sample check is the only software limit on the resulting current.
 
 Sampling is gated on the pending completion, not on the release of the inverter's sample handler.
@@ -110,8 +110,8 @@ The abort is the caller-facing form of the same shutdown. It stops the alignment
 completion **without invoking it**. Thus an alignment result that arrives after a fault raised by the state
 machine cannot overwrite that fault.
 
-The sampling interrupt decides a maximum-sample run-out and an over-current, and stops the inverter there.
-It does not decide a settled rotor. The interrupt only hands the settled samples to the event loop. The event
+The sampling interrupt decides an over-current and stops the inverter there. It does not decide a settled rotor
+or a maximum-sample run-out. The interrupt only hands the samples to the event loop. The event
 loop judges the phase currents. While the vector still holds the rotor, the event loop then zeroes the encoder
 and stops the inverter (Phase Continuity Check). The completion is never delivered from the interrupt either.
 The caller stores calibration data and changes state from it. This is event-loop work and far longer than a
@@ -180,6 +180,13 @@ ratio between the phases. Phases b and c must each carry at least a quarter of h
 still catches an open b or c, but not a disconnected motor or an open a, which leave nothing to compare
 against. Every caller in this firmware passes both.
 
+A rotor that never settles is judged too. With one phase open the field has a single axis, and no current damps
+the rotor along it. A rotor with little friction then swings until the max samples. When a hold ends that way, the
+service judges the mean currents of the hold instead of those of a settled run. After an unsettled first hold it
+still moves the vector to the alignment angle, for the follow dwell and one settled count. Only there must all
+three phases carry current. The run fails in every case; the check only decides whether the reason is a
+missing phase.
+
 The check needs all three phases measured. The alignment duties are 60 % and 45 % at the default 20 % vector.
 They stay below the readable duty of every target, so no phase is rebuilt from the other two.
 
@@ -235,7 +242,8 @@ stateDiagram-v2
     Aligning --> Judging : final hold settled\n(sampling interrupt hands the settled samples over; the vector keeps holding)
     Judging --> Idle : event loop judges the currents and the follow\n(zeroes the encoder if both pass, stops the inverter, completion delivered)
     Judging --> Idle : abort\n(inverter stopped, encoder untouched, completion dropped)
-    Aligning --> Delivering : max samples exceeded or over-current\n(sampling interrupt stops the inverter)
+    Aligning --> Judging : max samples exceeded\n(the run fails; the currents tell whether a phase is missing)
+    Aligning --> Delivering : over-current\n(sampling interrupt stops the inverter)
     Aligning --> Idle : step timeout\n(inverter stopped, completes with no offset)
     Delivering --> Idle : event loop completes\nwith the offset or with none
     Aligning --> Idle : abort\n(inverter stopped, completion dropped)
