@@ -346,7 +346,10 @@ namespace can
         controlMode.PersistConfig([this](services::NvmStatus status)
             {
                 if (status != services::NvmStatus::Ok)
+                {
                     WriteStoredSetting(controlMode.Config(), pendingParameter, previousStoredSetting);
+                    controlMode.Commands().ApplyLimits();
+                }
 
                 CompleteParameter(status == services::NvmStatus::Ok ? state_machine::SettingResult::ok : state_machine::SettingResult::nvmFailed);
             });
