@@ -97,6 +97,7 @@ namespace hil
         void AppendSerialByte(char ch);
         void EmitSerialLine(std::string line);
         void DrainUntilQuiet(std::chrono::milliseconds budget);
+        void EmitUnterminatedLine();
         void TransmitSerial(const std::string& payload);
 
         class Tracker
