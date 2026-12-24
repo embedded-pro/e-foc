@@ -2,9 +2,9 @@
 title: "Service: Mechanical Parameters Identification"
 type: design
 status: draft
-version: 0.5.2
+version: 0.5.3
 component: service-mechanical-ident
-date: 2026-11-26
+date: 2026-12-23
 ---
 
 | Field     | Value                                         |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Service: Mechanical Parameters Identification |
 | Type      | design                                        |
 | Status    | draft                                         |
-| Version   | 0.5.2                                         |
+| Version   | 0.5.3                                         |
 | Component | service-mechanical-ident                      |
-| Date      | 2026-11-26                                    |
+| Date      | 2026-12-23                                    |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -247,7 +247,7 @@ On the first sample that meets one of these conditions, the run ends and reports
 - its measured speed exceeds the speed limit.
 
 The power stage is stopped **in the interrupt that observed the sample**, not with the rest of the
-teardown. Deferring it would leave the inverter driving an out-of-envelope current until the event loop
+teardown, and the control loop writes no further duty until the drive starts again. Deferring it would leave the inverter driving an out-of-envelope current until the event loop
 next ran. That is the one thing the envelope exists to prevent. Stopping the inverter touches no handler, so it
 is safe from the interrupt. Releasing the observer there, in contrast, would destroy the handler that runs.
 Releasing the observer, stopping the drive through the controller and delivering the completion therefore stay

@@ -28,7 +28,6 @@ namespace services
         : controller(controller)
         , drive(drive)
         , observable(observable)
-        , inverter(inverter)
         , encoder(encoder)
         , samplePeriod(1.0f / static_cast<float>(inverter.BaseFrequency().Value()))
         , supportedCurrent(inverter.MaxCurrentSupported())
@@ -99,7 +98,7 @@ namespace services
         if (ExceedsInjectionLimit(currentPhases, currentEnvelope))
         {
             phase = Phase::failed;
-            inverter.Stop();
+            observable.StopPowerStage();
             ScheduleFinish();
             return;
         }

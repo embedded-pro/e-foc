@@ -26,6 +26,7 @@ namespace foc
 
         void RegisterPhaseCurrentsObserver(const infra::Function<void(const PhaseCurrents& phases, Ampere quadratureCurrent, Radians mechanicalAngle)>& observer) override;
         void UnregisterPhaseCurrentsObserver() override;
+        void StopPowerStage() override;
 
     private:
         void RegisterPhaseCurrents();
@@ -109,6 +110,13 @@ namespace foc
     }
 
     template<typename FocImpl>
+    void Runner<FocImpl>::StopPowerStage()
+    {
+        stopRequested = true;
+        inverter.Stop();
+    }
+
+    template<typename FocImpl>
     void Runner<FocImpl>::RegisterPhaseCurrents()
     {
         inverter.PhaseCurrentsReady(inverter.BaseFrequency(), [this](auto currentPhases)
@@ -126,6 +134,9 @@ namespace foc
     template<typename FocImpl>
     OPTIMIZE_FOR_SPEED void Runner<FocImpl>::OnPhaseCurrents(const PhaseCurrents& currentPhases)
     {
+        if (stopRequested)
+            return;
+
         auto position = encoder.Read();
         inverter.ThreePhasePwmOutput(foc.Calculate(currentPhases, position));
 

@@ -17,7 +17,6 @@ namespace services
         : controller(controller)
         , drive(drive)
         , observable(observable)
-        , inverter(driver)
         , encoder(encoder)
         , samplingPeriod(1.0f / static_cast<float>(driver.BaseFrequency().Value()))
         , supportedCurrent(driver.MaxCurrentSupported())
@@ -149,7 +148,7 @@ namespace services
             return;
 
         outcome = Outcome::outsideEnvelope;
-        inverter.Stop();
+        observable.StopPowerStage();
     }
 
     void MechanicalParametersIdentificationImpl::OnSamplingUpdate(const foc::PhaseCurrents& currentPhases, float torque, float mechanicalAngle)

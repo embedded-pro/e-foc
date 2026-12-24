@@ -198,7 +198,7 @@ TEST_F(TestCoggingMappingImpl, a_phase_current_beyond_the_envelope_stops_the_bri
     ExpectRunStarted();
     Start();
 
-    EXPECT_CALL(inverterMock, Stop());
+    EXPECT_CALL(observableMock, StopPowerStage());
     Publish(foc::PhaseCurrents{ foc::Ampere{ 50.0f }, foc::Ampere{ -25.0f }, foc::Ampere{ -25.0f } });
 
     ExpectDriveReleased();
@@ -217,7 +217,7 @@ TEST_F(TestCoggingMappingImpl, a_slew_step_after_the_run_failed_ramps_the_speed_
     const auto speedBeforeFailure = commandedSpeed;
     ASSERT_GT(speedBeforeFailure, 0.0f);
 
-    EXPECT_CALL(inverterMock, Stop());
+    EXPECT_CALL(observableMock, StopPowerStage());
     Publish(foc::PhaseCurrents{ foc::Ampere{ 50.0f }, foc::Ampere{ -25.0f }, foc::Ampere{ -25.0f } });
     systemTimerService.TimeProgressed(std::chrono::milliseconds{ 1 });
 

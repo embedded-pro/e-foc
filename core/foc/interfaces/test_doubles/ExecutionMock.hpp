@@ -52,6 +52,7 @@ namespace foc
     public:
         MOCK_METHOD(void, RegisterPhaseCurrentsObserver, ((const infra::Function<void(const PhaseCurrents& phases, Ampere quadratureCurrent, Radians mechanicalAngle)>&)), (override));
         MOCK_METHOD(void, UnregisterPhaseCurrentsObserver, (), (override));
+        MOCK_METHOD(void, StopPowerStage, (), (override));
 
         void StoreObserver(const infra::Function<void(const PhaseCurrents& phases, Ampere quadratureCurrent, Radians mechanicalAngle)>& observer)
         {
