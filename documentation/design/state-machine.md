@@ -376,7 +376,8 @@ ran on zero offsets. On the reference board, this left +25, −17 and +45 mA unc
 was in the current loop and in the phase-A current that the resistance estimate uses. The electrical
 identification over CAN keeps the cogging map, the mechanical parameters and the loop bandwidths of the
 record. It measures none of them. Replacing an inertia entered or identified earlier with nothing would
-leave a speed or position mode uncalibrated again.
+leave a speed or position mode uncalibrated again. If it finds another pole-pair count, it drops the cogging
+map, as an edit of the pole-pair count does.
 
 The cogging map is measured with the speed loop configured from the identified mechanics. A run that
 measures no map does not fail the calibration ([Service: Cogging Compensation](service-cogging-compensation.md)).

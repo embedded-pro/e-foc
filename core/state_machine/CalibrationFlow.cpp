@@ -73,12 +73,18 @@ namespace application
 
         env.pending.Accept(command.onDone);
         calibrating.pendingData = command.data;
-        calibrating.pendingData.coggingTorque = held.coggingTorque;
-        calibrating.pendingData.coggingTorqueScale = held.coggingTorqueScale;
+        
+        if (command.data.polePairs == held.polePairs)
+        {
+            calibrating.pendingData.coggingTorque = held.coggingTorque;
+            calibrating.pendingData.coggingTorqueScale = held.coggingTorqueScale;
+        }
+        
         calibrating.pendingData.inertia = held.inertia;
         calibrating.pendingData.frictionViscous = held.frictionViscous;
         calibrating.pendingData.frictionCoulomb = held.frictionCoulomb;
         calibrating.pendingData.speedLoopBandwidth = held.speedLoopBandwidth;
+        
         RunAlignmentOnly(calibrating);
     }
 

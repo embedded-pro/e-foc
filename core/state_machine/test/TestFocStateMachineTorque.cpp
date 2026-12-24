@@ -90,6 +90,28 @@ namespace
             return data;
         }
 
+        services::CalibrationData SavedByExternalCalibrationOfAMappedDrive(uint8_t polePairs)
+        {
+            GivenFaultNotifierRegistered();
+            auto record = ValidRecord();
+            record.coggingTorqueScale = 0.01f;
+            record.coggingTorque.fill(10);
+            GivenNvmHolds(record);
+            auto sm = CreateStateMachine();
+
+            EXPECT_CALL(alignmentMock, ForceAlignment(_, _, _)).WillOnce(InvokeArgument<2>(foc::Radians{ 0.0f }));
+            services::CalibrationData saved{};
+            EXPECT_CALL(nvmMock, SaveCalibration(_, _)).WillOnce(DoAll(SaveArg<0>(&saved), InvokeArgument<1>(services::NvmStatus::Ok)));
+
+            services::CalibrationData measured{};
+            measured.polePairs = polePairs;
+            measured.rPhase = 0.5f;
+            measured.lD = 1.0f;
+            EXPECT_EQ(sm.Commissioning().CmdReserveExternalCalibration(), state_machine::CommandResult::ok);
+            sm.Commissioning().CmdCompleteExternalCalibration(measured, [](state_machine::CommandResult) {});
+            return saved;
+        }
+
         void GivenNvmValid()
         {
             GivenNvmHolds(ValidRecord());
@@ -708,6 +730,22 @@ TEST_F(FocStateMachineTorqueTest, a_persisted_record_with_a_non_finite_resistanc
     auto sm = CreateStateMachine();
 
     EXPECT_FALSE(std::holds_alternative<state_machine::Ready>(sm.CurrentState()));
+}
+
+TEST_F(FocStateMachineTorqueTest, an_external_calibration_with_other_pole_pairs_drops_the_cogging_map)
+{
+    const auto saved = SavedByExternalCalibrationOfAMappedDrive(5);
+
+    EXPECT_NEAR(saved.coggingTorqueScale, 0.0f, 1e-9f);
+    EXPECT_EQ(saved.coggingTorque, (std::array<int8_t, services::coggingMapBins>{}));
+}
+
+TEST_F(FocStateMachineTorqueTest, an_external_calibration_with_the_same_pole_pairs_keeps_the_cogging_map)
+{
+    const auto saved = SavedByExternalCalibrationOfAMappedDrive(7);
+
+    EXPECT_NEAR(saved.coggingTorqueScale, 0.01f, 1e-9f);
+    EXPECT_EQ(saved.coggingTorque[0], 10);
 }
 
 TEST_F(FocStateMachineTorqueTest, accept_external_calibration_cannot_enable_before_alignment_completes)
