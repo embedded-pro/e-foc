@@ -2,7 +2,7 @@
 title: "Position Loop — P2: Cascade P"
 type: theory
 status: draft
-version: 1.0.1
+version: 1.0.2
 component: "position-loop-cascade-p"
 date: 2026-12-24
 ---
@@ -12,7 +12,7 @@ date: 2026-12-24
 | Title     | Position Loop — P2: Cascade P |
 | Type      | theory                        |
 | Status    | draft                         |
-| Version   | 1.0.1                         |
+| Version   | 1.0.2                         |
 | Component | position-loop-cascade-p       |
 | Date      | 2026-12-24                    |
 
@@ -130,7 +130,10 @@ q-axis current. Without a profile the term is zero.
 ## Limitations & Assumptions
 
 - Treat speed loop as ideal. Requires a properly tuned inner speed loop.
-- $K_v \leq \omega_{speed}/5$ is a hard stability limit. Exceeding it causes oscillation.
+- $K_v \leq \omega_{speed}/5$ is a damping guideline, not a stability limit. With a first-order speed loop, the
+  position loop has $\zeta = \tfrac{1}{2}\sqrt{\omega_{speed}/K_v}$: 1.12 at a ratio of 5, 1 at 4 and 0.5 at 1. A
+  higher $K_v$ first overshoots, then rings. The loop delays, which this model leaves out, add to the ringing and
+  set the actual stability limit.
 - Velocity feedforward $K_{ff}$ requires a clean velocity reference. Apply a derivative filter before
   computing $\dot{\theta}_m^*$ from a noisy position reference.
 - Encoder noise enters position and velocity estimates. A state observer upstream improves robustness.
