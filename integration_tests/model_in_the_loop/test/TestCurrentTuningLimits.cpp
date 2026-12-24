@@ -4,10 +4,11 @@
 #include <chrono>
 #include <cstdio>
 #include <gtest/gtest.h>
+#include <string>
 
 namespace
 {
-    float CurrentSwingAfterStep(foc::CurrentAlgorithm algorithm, const char* plant, const services::CurrentLoopSettings& settings)
+    float CurrentSwingAfterStep(foc::CurrentAlgorithm algorithm, const std::string& plant, const services::CurrentLoopSettings& settings)
     {
         constexpr int controlPeriods{ 40 };
         constexpr std::chrono::microseconds controlPeriod{ 50 };
@@ -47,14 +48,14 @@ TEST(TestCurrentTuningLimits, no_stored_current_tuning_makes_the_current_loop_os
     constexpr services::CurrentLoopSettings nearBoundaryLayer{ 6283.0f, 0.49f, 0.5f };
     constexpr services::CurrentLoopSettings atSlidingModeLimit{ 6283.0f, 0.31f, 0.5f };
 
-    for (const auto* plant : { "teknic", "anaheim" })
+    for (const auto& plant : { std::string{ "teknic" }, std::string{ "anaheim" } })
         for (const auto algorithm : { pid, decoupledPid, deadbeat, slidingMode })
             for (const auto& settings : { atMaximumBandwidth, atFeedbackLimit, nearBoundaryLayer, atSlidingModeLimit })
             {
                 SCOPED_TRACE(::testing::Message() << plant << " law=" << static_cast<int>(algorithm) << " bandwidth=" << settings.bandwidth << " gain=" << settings.switchingGain);
 
                 const auto swing = CurrentSwingAfterStep(algorithm, plant, settings);
-                std::fprintf(stderr, "[METRIC] mil tuning current plant=%s law=%d bandwidth=%.0f gain=%.2f swing=%.3f\n", plant, static_cast<int>(algorithm), settings.bandwidth, settings.switchingGain, swing);
+                std::fprintf(stderr, "[METRIC] mil tuning current plant=%s law=%d bandwidth=%.0f gain=%.2f swing=%.3f\n", plant.c_str(), static_cast<int>(algorithm), settings.bandwidth, settings.switchingGain, swing);
                 EXPECT_LT(swing, 0.05f);
             }
 }
