@@ -8,6 +8,7 @@
 #include "hal_st/stm32fxxx/PwmStm.hpp"
 #include MOTOR_BOARD_CHARACTERISTICS_HEADER
 #include DEVICE_HEADER
+#include "stm32g4xx_ll_tim.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -63,6 +64,7 @@ namespace application
         // Comparator 3 shares its input pin with the total-current conversion; DAC 3 channel 1 is its internal threshold
         constexpr static uint8_t OvercurrentComparatorIndex{ 3 };
         constexpr static hal::ComparatorBaseStm::Config::InputPlus overcurrentComparatorInput{ hal::ComparatorBaseStm::Config::InputPlus::io2 };
+        constexpr static uint32_t overcurrentBreakSource{ LL_TIM_BKIN_SOURCE_BKCOMP3 };
         constexpr static uint8_t OvercurrentDacIndex{ 3 };
         constexpr static hal::DigitalToAnalogPinImplStm::Channel overcurrentDacChannel{ hal::DigitalToAnalogPinImplStm::Channel::channel1 };
         // 20 mV is 0.1 A on the sense

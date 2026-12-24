@@ -308,10 +308,10 @@ namespace application
         config.breakInput.emplace();
         config.breakInput->activeHigh = true;
         config.breakInput->filter = Peripheral::overcurrentBreakFilter;
-        config.breakInput->comparator = Peripheral::OvercurrentComparatorIndex;
 
         peripherals->pwm.emplace(Peripheral::PwmTimerIndex, infra::MakeRange(Peripheral::pwmPhases), config);
         peripherals->pwm->SetBaseFrequency(baseFrequency);
+        RouteHardwareTrip();
         ClearHardwareTrip();
 
         ConfigureSamplingTrigger();
@@ -338,6 +338,16 @@ namespace application
             TripProtection(BoardProtectionReason::overVoltage);
         else if (powerSupply < Peripheral::undervoltageThresholdCounts)
             TripProtection(BoardProtectionReason::underVoltage);
+    }
+
+    void PlatformFactoryImpl::RouteHardwareTrip()
+    {
+        auto* const timer = hal::peripheralTimer[Peripheral::PwmTimerIndex - 1];
+
+        // The PWM driver selects the break pin, which this board does not use
+        LL_TIM_DisableBreakInputSource(timer, LL_TIM_BREAK_INPUT_BKIN, LL_TIM_BKIN_SOURCE_BKIN);
+        LL_TIM_SetBreakInputSourcePolarity(timer, LL_TIM_BREAK_INPUT_BKIN, Peripheral::overcurrentBreakSource, LL_TIM_BKIN_POLARITY_HIGH);
+        LL_TIM_EnableBreakInputSource(timer, LL_TIM_BREAK_INPUT_BKIN, Peripheral::overcurrentBreakSource);
     }
 
     bool PlatformFactoryImpl::HardwareTripLatched()
