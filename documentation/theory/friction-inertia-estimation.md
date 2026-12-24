@@ -60,7 +60,8 @@ $$
 \tau_e = J\dot\omega + B\omega + \tau_0 + \tau_{load}
 $$
 
-Ignoring unmeasured load torque (treated as noise by the estimator), this becomes a **linear regression**:
+Leaving out the unmeasured load torque (*Worked Example* shows where it goes), this becomes a
+**linear regression**:
 
 $$
 \tau_e = \mathbf{\phi}^T \mathbf{\theta}
@@ -370,16 +371,17 @@ $$
 = 0.01 + 0.01 + 0.05 = 0.07\ \text{N·m}
 $$
 
-The difference 0.6 − 0.07 = 0.53 N·m is the load torque $\tau_{load}$. From the estimator perspective,
-it becomes the innovation residual. The estimator treats it as noise and averages it out over
-$N_{eff}$ samples.
+The difference 0.6 − 0.07 = 0.53 N·m is the load torque $\tau_{load}$. A constant load does not average out. It
+is indistinguishable from the constant column of the regressor, so the fit absorbs it:
+$\hat\tau_0$ tends to $0.01 + 0.53 = 0.54$ N·m. $J$ and $B$ stay correct. Only a load that varies around zero over
+$N_{eff}$ samples averages out.
 
 ---
 
 ## Limitations & Assumptions
 
-- **Assumes**: $\tau_{load}$ is zero mean over the effective window (i.e. no sustained external load
-  that would be attributed to $\tau_0$ or $J$).
+- **Assumes**: $\tau_{load}$ is zero mean over the effective window. A constant load is attributed to $\tau_0$; a
+  load that follows the speed or the acceleration is attributed to $B$ or $J$.
 - **Assumes**: Motor torque constant $K_T$ is known a priori (from electrical identification).
 - **Assumes**: The mechanical system is linear in $J$, $B$, $\tau_0$ — nonlinear effects (e.g.
   position-dependent cogging, Stribeck friction) are not modelled.
