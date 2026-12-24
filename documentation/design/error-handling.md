@@ -2,9 +2,9 @@
 title: "Error Handling Design"
 type: design
 status: stable
-version: 1.3.1
+version: 1.3.2
 component: "error-handling"
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value                 |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Error Handling Design |
 | Type      | design                |
 | Status    | stable                |
-| Version   | 1.3.1                 |
+| Version   | 1.3.2                 |
 | Component | error-handling        |
-| Date      | 2026-11-26            |
+| Date      | 2026-12-24            |
 
 ---
 
@@ -120,6 +120,16 @@ Otherwise the answer is *clear*. A latched trip answers without reading the bus.
   Thus a protection latch covers the trip until the bridge is stopped. The software checks and the watchdog set it.
   A fresh bus-voltage reading against the same thresholds covers the rest. The reading runs in the event loop,
   never in the interrupt.
+  Over-current also has a hardware trip. An analog comparator watches the total current of the low sides
+  continuously, not only at the sampling instant. Its threshold is the 6.6 A of the software check. A trip turns every
+  gate off without software. The next current sample, at most one control period later, reports the over-current.
+  A trip that no sample reported is reported when the bridge stops. The trip stays latched until then, and the query
+  answers *asserted* while it is. The platform refuses every start and duty command while the latch is set. It also
+  reads the latch after each command, because a command enables the outputs again.
+  By design, the sense amplifier's 1.5 µs filter and a 0.4 µs digital filter reject switching noise. These delays are
+  not measured yet. The trip sees current that flows from the bus to ground: motoring current and shoot-through.
+  Current that flows back into the bus reads below mid-scale, so the per-sample check alone covers it. The bus-voltage
+  checks stay in software.
 - **Emulated target** — reports the real status of the simulated board protection, driven by the
   plant's over-current, overvoltage and undervoltage trip levels.
 - **No protection wired** — the platform does not wire board protection, so there is no condition to observe.
@@ -129,7 +139,8 @@ Otherwise the answer is *clear*. A latched trip answers without reading the bus.
 The board-protection scenario of the integration tests covers the state machine's response to a board-protection fault
 through the emulated board protection. The trip paths on the boards are verified
 by review only, and no automated test is planned for them (#487). These paths are the comparators that drive the PWM
-fault input, the per-sample over-current cut and the software checks. Exercising them takes a dedicated rig that
+fault input, the hardware over-current trip, the per-sample over-current cut and the software checks.
+Exercising them takes a dedicated rig that
 is out of scope here. The rig needs a programmable supply driven above 58 V and below 18 V, and a way to force a
 phase current above 6.6 A. It also needs a scope to bound the gate cut. The CAN-only bench ([integration-testing.md](../verification_and_validation/integration-testing.md), *Commands and Verdicts over CAN Only*) has none of these.
 
