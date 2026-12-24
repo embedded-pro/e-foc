@@ -2,9 +2,9 @@
 title: "Current Loop — A2: Deadbeat"
 type: theory
 status: draft
-version: 1.0.0
+version: 1.0.1
 component: "current-loop-deadbeat"
-date: 2026-08-31
+date: 2026-12-24
 ---
 
 | Field     | Value                       |
@@ -12,9 +12,9 @@ date: 2026-08-31
 | Title     | Current Loop — A2: Deadbeat |
 | Type      | theory                      |
 | Status    | draft                       |
-| Version   | 1.0.0                       |
+| Version   | 1.0.1                       |
 | Component | current-loop-deadbeat       |
-| Date      | 2026-08-31                  |
+| Date      | 2026-12-24                  |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -96,8 +96,9 @@ $$
 B_d^i\, g_{ref} = 1 - A_d^i + B_d^i\, g_{state}
 $$
 
-which forces unity DC gain. Taking the raw minimum-norm reference gain instead leaves a static error
-of $A_d^i/\left((A_d^i)^2 - A_d^i + 1\right)$: around 1% at $A_d^i = 0.90$ and 20% at $0.61$.
+which forces unity DC gain. Taking the raw minimum-norm reference gain instead leaves a DC gain of
+$A_d^i/\left((A_d^i)^2 - A_d^i + 1\right)$: 0.99 at $A_d^i = 0.90$ and 0.80 at $0.61$. The current then settles
+1% and 20% below its reference.
 This error is worst in the small-$L_s$ regime the variant targets.
 
 The one-step law is unaffected — it places the closed-loop pole at the origin and tracks exactly.
