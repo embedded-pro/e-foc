@@ -2,9 +2,9 @@
 title: "Watchdog Design"
 type: design
 status: draft
-version: 0.4.5
+version: 0.4.6
 component: "watchdog"
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value           |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Watchdog Design |
 | Type      | design          |
 | Status    | draft           |
-| Version   | 0.4.5           |
+| Version   | 0.4.6           |
 | Component | watchdog        |
-| Date      | 2026-11-26      |
+| Date      | 2026-12-24      |
 
 ---
 
@@ -136,6 +136,10 @@ scenario reads the reset cause over CAN (resetCause, contract 2.2) and expects *
 runs the whole expiry path in continuous integration. The path includes the stalled action, the NMI early
 warning, the semihosting marker, the machine reset and the reset-cause report. The production firmware carries no
 stall command either way.
+
+Neither scenario observes the power-stage cut. The simulated bridge has no gate to cut, and the bring-up
+application reports only the reset cause. The cut is verified by inspection. A measurement needs a scope on a
+gate signal while **watchdog_stall** runs with the stage switching. The gate must go inactive before the reset.
 
 There is no command to enable or query the watchdog, because it has no state the application can change.
 

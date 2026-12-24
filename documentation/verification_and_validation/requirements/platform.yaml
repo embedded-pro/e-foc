@@ -1,7 +1,7 @@
 - id: REQ-PLT-001
   title: A stalled event loop leaves the motor safe and resets the drive
   status: verified
-  verification: [sil, hil]
+  verification: [sil, hil, inspection]
   shall: >
     Every MCU target shall run its event loop under a hardware watchdog that the application
     cannot disable. When the event loop stops making progress, the drive shall cut the power stage
