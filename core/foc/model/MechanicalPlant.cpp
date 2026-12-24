@@ -98,18 +98,12 @@ namespace foc
 
     float MechanicalPlant::FreeSpeed(float electricalTorque, float dt) const
     {
-        const auto loadOpposing = (omegaMech.Value() >= 0.0f) ? load.Value() : -load.Value();
-        const auto acceleration = (electricalTorque - viscousFriction * omegaMech.Value() - loadOpposing - externalTorque.Value() - CoggingTorque()) / inertia;
+        const auto acceleration = (electricalTorque - viscousFriction * omegaMech.Value() - externalTorque.Value() - CoggingTorque()) / inertia;
 
-        float speed = omegaMech.Value() + acceleration * dt;
+        const float speed = omegaMech.Value() + acceleration * dt;
+        const float frictionStep = (coulombFrictionNm + load.Value()) * dt / inertia;
 
-        if (coulombFrictionNm > 0.0f)
-        {
-            const float frictionStep = coulombFrictionNm * dt / inertia;
-            speed = math::Abs(speed) <= frictionStep ? 0.0f : speed - math::Copysign(frictionStep, speed);
-        }
-
-        return speed;
+        return math::Abs(speed) <= frictionStep ? 0.0f : speed - math::Copysign(frictionStep, speed);
     }
 
     float MechanicalPlant::CoggingTorque() const
