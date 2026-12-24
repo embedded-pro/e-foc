@@ -49,7 +49,7 @@ namespace foc
     foc::Ampere AdrcSpeedController::Compute(const SpeedControlContext& context)
     {
         const auto current = adrc.Compute(context.reference.Value(), context.measured.Value(), lastApplied);
-        const auto applied = LimitToCurrentEnvelope(current, parameters.maxCurrent);
+        const auto applied = LimitToCurrentEnvelope(current, std::min(parameters.maxCurrent, context.currentLimit));
         lastApplied = applied.Value();
 
         return applied;

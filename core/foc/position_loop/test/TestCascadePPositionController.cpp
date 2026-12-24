@@ -107,8 +107,25 @@ TEST_F(TestCascadePPositionController, within_travel_limits_an_error_across_the_
 {
     controller.SetTunings(TuningsWithBandwidth(5.0f));
 
-    EXPECT_NEAR(DirectCommand(-pi + 0.1f, pi - 0.1f), 5.0f * (-2.0f * pi + 0.2f), 1e-3f);
-    EXPECT_NEAR(DirectCommand(pi - 0.1f, -pi + 0.1f), 5.0f * (2.0f * pi - 0.2f), 1e-3f);
+    EXPECT_NEAR(DirectCommand(-pi + 0.1f, pi - 0.1f), -5.0f * pi, 1e-3f);
+    EXPECT_NEAR(DirectCommand(pi - 0.1f, -pi + 0.1f), 5.0f * pi, 1e-3f);
+}
+
+TEST_F(TestCascadePPositionController, a_long_direct_move_saturates_at_the_speed_of_half_a_turn_of_error)
+{
+    controller.SetTunings(TuningsWithBandwidth(5.0f));
+
+    EXPECT_NEAR(DirectCommand(100.0f, 0.0f), 5.0f * pi, 1e-3f);
+    EXPECT_NEAR(DirectCommand(-100.0f, 0.0f), -5.0f * pi, 1e-3f);
+}
+
+TEST_F(TestCascadePPositionController, the_reference_speed_is_added_outside_the_saturation)
+{
+    controller.SetTunings(TuningsWithBandwidth(5.0f));
+
+    const auto output = controller.Compute({ foc::Radians{ 0.0f }, foc::Radians{ 100.0f }, foc::RadiansPerSecond{ 0.0f }, true, foc::RadiansPerSecond{ 20.0f } });
+
+    EXPECT_NEAR(output.value, 5.0f * pi + 20.0f, 1e-3f);
 }
 
 TEST_F(TestCascadePPositionController, half_a_turn_of_error_sits_on_the_boundary_and_drives_forward)

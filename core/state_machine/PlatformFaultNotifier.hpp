@@ -15,7 +15,6 @@ namespace state_machine
 
         void Register(const infra::Function<void(FaultCode)>& onImmediate, const infra::Function<void(FaultCode)>& onDeferred) override;
         void Unregister() override;
-        void RegisterSecondary(const infra::Function<void(FaultCode)>& onFault);
 
         void Raise(FaultCode code);
 
@@ -28,6 +27,5 @@ namespace state_machine
         application::PlatformFactory& platform;
         infra::Function<void(FaultCode)> onFaultImmediate;
         infra::Function<void(FaultCode)> onFaultDeferred;
-        infra::Function<void(FaultCode)> onFaultSecondary;
     };
 }

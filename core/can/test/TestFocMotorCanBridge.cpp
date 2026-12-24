@@ -2493,6 +2493,20 @@ TEST_F(FocMotorCanBridgeTest, SetParameter_AnOverspeedLimitThatCannotBeStored_Is
     EXPECT_NEAR(coordinator->Config().limits.overspeedLimit, services::LimitSettings{}.overspeedLimit, 1e-6f);
 }
 
+TEST_F(FocMotorCanBridgeTest, SetParameter_ALimitThatCannotBeStored_IsNotLeftActive)
+{
+    ConstructFixture();
+    ExpectConfigSaved();
+    coordinator->Modes().Select(state_machine::ControlMode::position, [](state_machine::SelectResult) {});
+    ASSERT_TRUE(coordinator->Commands().TrySetPosition(foc::Radians{ 2.0f }));
+
+    ExpectConfigSaved(services::NvmStatus::WriteFailed);
+    DispatchSetParameter(can::FocParameter::positionMaximum, 0.5f);
+
+    EXPECT_EQ(lastCategoryError, can::FocMotorCategoryError::persistenceFailed);
+    EXPECT_NEAR(coordinator->Drive().ActiveStateMachine().ObserveMotion().positionError.Value(), 2.0f, 1e-6f);
+}
+
 TEST_F(FocMotorCanBridgeTest, SetParameter_ASupervisionSettingThatCannotBeStored_IsTakenBack)
 {
     ConstructFixture();

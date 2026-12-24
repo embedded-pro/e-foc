@@ -5,6 +5,7 @@
 #include "core/foc/interfaces/MotorModel.hpp"
 #include "e-foc-protocol/foc/Units.hpp"
 #include <concepts>
+#include <limits>
 
 namespace foc
 {
@@ -12,6 +13,8 @@ namespace foc
     {
         RadiansPerSecond measured{ 0.0f };
         RadiansPerSecond reference{ 0.0f };
+        // Runtime limit, for instance from thermal derating; each law also keeps to the rated current it is configured with
+        Ampere currentLimit{ std::numeric_limits<float>::max() };
     };
 
     template<typename T>

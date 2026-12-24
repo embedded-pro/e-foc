@@ -24,9 +24,6 @@ namespace state_machine
                     self->onFaultDeferred(code);
             },
             WeakFromThis());
-
-        if (onFaultSecondary != nullptr)
-            onFaultSecondary(code);
     }
 
     void PlatformFaultNotifier::Raise(FaultCode code)
@@ -50,11 +47,6 @@ namespace state_machine
     {
         onFaultImmediate = nullptr;
         onFaultDeferred = nullptr;
-    }
-
-    void PlatformFaultNotifier::RegisterSecondary(const infra::Function<void(FaultCode)>& onFault)
-    {
-        this->onFaultSecondary = onFault;
     }
 
     FaultConditionState PlatformFaultNotifier::ConditionState()

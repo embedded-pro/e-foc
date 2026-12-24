@@ -19,6 +19,7 @@ Feature: Fault Supervision
     And a position setpoint of 0.0 rad is applied
     And the motor is enabled
     Then the state machine shall report a stall fault
+    And the stall fault shall have been broadcast without a request
 
   @sil @REQ-PRO-005
   Scenario: With stall reporting off, a held shaft leaves the drive running
