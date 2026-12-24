@@ -61,6 +61,24 @@ TEST_F(TestSpeedControllerSelector, every_algorithm_can_be_selected_with_valid_p
     }
 }
 
+TEST_F(TestSpeedControllerSelector, every_algorithm_takes_over_the_current_that_already_flows)
+{
+    using enum foc::SpeedAlgorithm;
+
+    selector.Configure(ValidParameters());
+    const foc::SpeedControlContext turning{ foc::RadiansPerSecond{ 100.0f }, foc::RadiansPerSecond{ 100.0f } };
+
+    for (auto algorithm : { pid, lqi, adrc, twoDof })
+    {
+        SCOPED_TRACE(static_cast<int>(algorithm));
+        ASSERT_EQ(selector.Select(algorithm), foc::SelectResult::ok);
+
+        selector.TakeOver(turning, foc::Ampere{ -1.25f });
+
+        EXPECT_NEAR(selector.Compute(turning).Value(), -1.25f, 1e-2f);
+    }
+}
+
 TEST_F(TestSpeedControllerSelector, algorithm_can_be_selected_by_type_at_compile_time)
 {
     selector.Configure(ValidParameters());

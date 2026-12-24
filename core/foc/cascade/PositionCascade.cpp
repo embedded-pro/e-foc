@@ -209,6 +209,9 @@ namespace foc
             return;
         }
 
+        if (commandsCurrent && IsQuickStopping())
+            TakeOverDirectCurrent(mechanicalSpeed);
+
         if (RunQuickStop(mechanicalSpeed))
         {
             commandsCurrent = false;

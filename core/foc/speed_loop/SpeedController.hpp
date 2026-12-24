@@ -18,11 +18,13 @@ namespace foc
     concept SpeedController = requires(T controller,
         const MechanicalModelParameters& parameters,
         const SpeedLoopTunings& tunings,
-        const SpeedControlContext& context) {
+        const SpeedControlContext& context,
+        Ampere current) {
         { T::algorithm } -> std::convertible_to<SpeedAlgorithm>;
         { controller.Configure(parameters) } -> std::same_as<bool>;
         { controller.SetTunings(tunings) } -> std::same_as<bool>;
         { controller.Reset() } -> std::same_as<void>;
+        { controller.TakeOver(context, current) } -> std::same_as<void>;
         { controller.Compute(context) } -> std::same_as<Ampere>;
     };
 }
