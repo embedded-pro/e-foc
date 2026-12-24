@@ -2,9 +2,9 @@
 title: "Disturbances, Non-Idealities and Noise"
 type: theory
 status: draft
-version: 0.4.3
+version: 0.4.4
 component: "disturbances-and-noise"
-date: 2026-11-09
+date: 2026-12-24
 ---
 
 | Field     | Value                                  |
@@ -12,9 +12,9 @@ date: 2026-11-09
 | Title     | Disturbances, Non-Idealities and Noise |
 | Type      | theory                                 |
 | Status    | draft                                  |
-| Version   | 0.4.3                                  |
+| Version   | 0.4.4                                  |
 | Component | disturbances-and-noise                 |
-| Date      | 2026-11-09                             |
+| Date      | 2026-12-24                             |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -201,7 +201,7 @@ by $V_{dc}$. If the bus sags under load, each per-unit command produces proporti
 gain, the bandwidth and every voltage feed-forward fall by $V_{actual}/V_{assumed}$. The top speed falls with it.
 Scaling the modulator by $V_{assumed}/V_{actual}$ restores the applied voltage without
 touching the gains or the feed-forwards. The largest voltage the law may ask for becomes $V_{actual}/V_{assumed}$
-of the configured circle. *e-foc today:* $V_{dc}$ is read once at boot
+of the configured circle. *e-foc today:* the configured $V_{dc}$ is read at boot
 (`targets/sync_foc_sensored/main/instantiations/Logic.cpp`). It is used for the normalisation and the
 identification. While the drive runs, the event loop reads the bus every 10 ms and filters it with a 50 ms time constant
 (`documentation/design/service-bus-voltage.md`). The cascades follow it that way (`documentation/design/foc-torque.md`,
@@ -397,7 +397,7 @@ graph TD
 | $R_s$ error        | Current controller steady-state error (for non-integral controllers); compensated by integral term where present |
 | $L_s$ error        | Controller bandwidth deviation; no steady-state error for integral-action controllers                            |
 | $\theta_e$ error   | Cross-coupling between d and q axes; reduces torque at large error                                               |
-| $V_{dc}$ variation | Affects gain normalisation; e-foc reads $V_{dc}$ once at boot                                                    |
+| $V_{dc}$ variation | Affects gain normalisation; e-foc tracks the bus every 10 ms and scales the output                               |
 | ADC offset         | Bias on $i_d$, $i_q$ that rotates at $f_e$; calibrated at startup                                                |
 | $\psi_f$ error     | Torque per ampere and back-EMF feed-forward; drifts with magnet temperature                                      |
 | $J$ error          | Speed-loop bandwidth scales with $\hat{J}/J$                                                                     |

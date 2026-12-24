@@ -2,9 +2,9 @@
 title: "The Numbers That Matter"
 type: theory
 status: draft
-version: 0.1.0
+version: 0.1.1
 component: "numbers-to-know"
-date: 2026-10-29
+date: 2026-12-24
 ---
 
 | Field     | Value                   |
@@ -12,9 +12,9 @@ date: 2026-10-29
 | Title     | The Numbers That Matter |
 | Type      | theory                  |
 | Status    | draft                   |
-| Version   | 0.1.0                   |
+| Version   | 0.1.1                   |
 | Component | numbers-to-know         |
-| Date      | 2026-10-29              |
+| Date      | 2026-12-24              |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -81,7 +81,7 @@ The figures of the `sync_foc_sensored` application on the EK-TM4C1294XL with the
 | Low-side window      | Phase readable up to 70 % duty; no leg above 95 % (bootstrap)             | `BoardCharacteristics.hpp`, `core/platform_abstraction/LowSideShuntWindow.hpp`                                                                                                      |
 | Dead time            | 500 ns commanded; 70 ns effective loss, 0.2 A knee                        | `Logic.hpp` (`pwmDeadTimeNs`), `BoardCharacteristics.hpp`                                                                                                                           |
 | Encoder              | 4000 counts per revolution (default)                                      | `core/services/non_volatile_memory/ConfigData.hpp`                                                                                                                                  |
-| Bus voltage          | Divider 21.25; read once at boot                                          | `BoardCharacteristics.hpp`, `targets/sync_foc_sensored/main/instantiations/Logic.cpp`                                                                                               |
+| Bus voltage          | Divider 21.25; read every 10 ms, 50 ms filter                             | `BoardCharacteristics.hpp`, `core/services/bus_voltage/BusVoltageMonitor.hpp`                                                                                                       |
 | Protection           | Rated 3 A; over-current trip 6.6 A; over-voltage 58 V; under-voltage 18 V | `BoardCharacteristics.hpp`                                                                                                                                                          |
 
 ### 2. Time Scales
