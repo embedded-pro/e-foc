@@ -33,8 +33,8 @@ namespace services
         settledSums = {};
         failure = Failure::none;
         startingCurrents = {};
+        hold = {};
         hold.first = config.followStep.has_value();
-        hold.samples = 0;
         previousPosition = encoder.Read();
         onAlignmentDone = onDone;
 
@@ -65,7 +65,7 @@ namespace services
                 currentSampleIndex++;
 
                 if (currentSampleIndex >= alignmentConfig.maxSamples)
-                    Finish(std::nullopt);
+                    EndUnsettledHold();
                 else
                     ProcessPosition(currents);
             });
@@ -86,12 +86,24 @@ namespace services
         previousPosition = currentPosition;
         ++hold.samples;
 
+        if (CountsSettlement())
+        {
+            hold.sums.Add(currents);
+            ++hold.summed;
+        }
+
+        if (!hold.unsettled)
+            DetectSettlement(positionChange, currents);
+        else if (hold.summed >= alignmentConfig.settledCount)
+            EndUnsettledHold();
+    }
+
+    void MotorAlignmentImpl::DetectSettlement(float positionChange, const foc::PhaseCurrents& currents)
+    {
         if (positionChange < alignmentConfig.settledThreshold.Value() && CountsSettlement())
         {
             consecutiveSettledSamples++;
-            settledSums.a += currents.a.Value();
-            settledSums.b += currents.b.Value();
-            settledSums.c += currents.c.Value();
+            settledSums.Add(currents);
 
             if (consecutiveSettledSamples >= alignmentConfig.settledCount)
                 Settle();
@@ -106,6 +118,22 @@ namespace services
     bool MotorAlignmentImpl::CountsSettlement() const
     {
         return hold.first || !alignmentConfig.followStep.has_value() || hold.samples > alignmentConfig.followDwell;
+    }
+
+    void MotorAlignmentImpl::PhaseValues::Add(const foc::PhaseCurrents& currents)
+    {
+        a += currents.a.Value();
+        b += currents.b.Value();
+        c += currents.c.Value();
+    }
+
+    // An open phase leaves nothing to damp the rotor, so its currents are judged even when it never settles
+    void MotorAlignmentImpl::EndUnsettledHold()
+    {
+        settledSums = hold.sums;
+        consecutiveSettledSamples = hold.summed;
+        hold.unsettled = true;
+        Settle();
     }
 
     void MotorAlignmentImpl::Settle()
@@ -130,11 +158,11 @@ namespace services
 
     void MotorAlignmentImpl::Decide()
     {
-        if (CarriesNoCurrent())
+        if (consecutiveSettledSamples != 0 && CarriesNoCurrent())
             failure = Failure::phaseMissing;
-        else if (alignmentConfig.followStep.has_value() && !FollowedField())
+        else if (!hold.unsettled && alignmentConfig.followStep.has_value() && !FollowedField())
             failure = Failure::encoderNotFollowing;
-        else
+        else if (!hold.unsettled)
         {
             CalculateAlignmentOffset();
             return;
@@ -152,6 +180,8 @@ namespace services
         startingCurrents = { settledSums.a / held, settledSums.b / held, settledSums.c / held };
         currentSampleIndex = 0;
         hold.samples = 0;
+        hold.sums = {};
+        hold.summed = 0;
         consecutiveSettledSamples = 0;
         settledSums = {};
         OutputVector(alignmentAngle);
