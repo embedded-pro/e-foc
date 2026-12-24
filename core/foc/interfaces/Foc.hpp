@@ -47,7 +47,7 @@ namespace foc
         ~CurrentLoopTunable() = default;
 
     public:
-        virtual void SetCurrentTunings(const CurrentLoopTunings& tunings) = 0;
+        virtual SelectResult SetCurrentTunings(const CurrentLoopTunings& tunings) = 0;
     };
 
     class CurrentLoopSelectable

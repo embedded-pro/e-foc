@@ -159,3 +159,40 @@ TEST_F(TestCurrentControllerSelector, reset_clears_the_active_controller_state)
     EXPECT_NEAR(output.d, 0.0f, tolerance);
     EXPECT_NEAR(output.q, 0.0f, tolerance);
 }
+
+TEST_F(TestCurrentControllerSelector, a_bandwidth_the_duty_delay_cannot_support_is_refused_by_the_feedback_laws)
+{
+    selector.Configure(ValidParameters());
+
+    for (auto algorithm : { foc::CurrentAlgorithm::pid, foc::CurrentAlgorithm::decoupledPid })
+    {
+        ASSERT_EQ(selector.Select(algorithm), foc::SelectResult::ok);
+        EXPECT_EQ(selector.SetStableTunings({ 14900.0f, 0.2f, 0.5f, false }), foc::SelectResult::ok);
+        EXPECT_EQ(selector.SetStableTunings({ 15100.0f, 0.2f, 0.5f, false }), foc::SelectResult::invalidParameters);
+    }
+}
+
+TEST_F(TestCurrentControllerSelector, the_sliding_mode_gain_and_bandwidth_are_bounded_together)
+{
+    selector.Configure(ValidParameters());
+    ASSERT_EQ(selector.Select(foc::CurrentAlgorithm::slidingMode), foc::SelectResult::ok);
+
+    EXPECT_EQ(selector.SetStableTunings({ 6283.0f, 0.3f, 0.5f, false }), foc::SelectResult::ok);
+    EXPECT_EQ(selector.SetStableTunings({ 6283.0f, 0.4f, 0.5f, false }), foc::SelectResult::invalidParameters);
+    EXPECT_EQ(selector.SetStableTunings({ 20000.0f, 0.3f, 0.5f, false }), foc::SelectResult::invalidParameters);
+}
+
+TEST_F(TestCurrentControllerSelector, a_law_is_not_selectable_with_the_bandwidth_only_deadbeat_supports)
+{
+    selector.Configure(ValidParameters());
+    ASSERT_EQ(selector.Select(foc::CurrentAlgorithm::deadbeat), foc::SelectResult::ok);
+    ASSERT_EQ(selector.SetStableTunings({ 20000.0f, 0.2f, 0.5f, false }), foc::SelectResult::ok);
+
+    EXPECT_EQ(selector.Select(foc::CurrentAlgorithm::pid), foc::SelectResult::invalidParameters);
+    EXPECT_EQ(selector.Active(), foc::CurrentAlgorithm::deadbeat);
+}
+
+TEST_F(TestCurrentControllerSelector, tunings_are_accepted_before_the_motor_model_is_known)
+{
+    EXPECT_EQ(selector.SetStableTunings(foc::CurrentLoopTunings{}), foc::SelectResult::ok);
+}

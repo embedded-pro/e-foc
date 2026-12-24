@@ -1,4 +1,5 @@
 #include "core/foc/speed_loop/SpeedControllerSelector.hpp"
+#include <array>
 #include <gmock/gmock.h>
 
 namespace
@@ -58,6 +59,24 @@ TEST_F(TestSpeedControllerSelector, every_algorithm_can_be_selected_with_valid_p
     {
         EXPECT_EQ(selector.Select(algorithm), foc::SelectResult::ok);
         EXPECT_EQ(selector.Active(), algorithm);
+    }
+}
+
+TEST_F(TestSpeedControllerSelector, every_algorithm_takes_over_the_current_that_already_flows)
+{
+    using enum foc::SpeedAlgorithm;
+
+    selector.Configure(ValidParameters());
+    const foc::SpeedControlContext turning{ foc::RadiansPerSecond{ 100.0f }, foc::RadiansPerSecond{ 100.0f } };
+
+    for (auto algorithm : { pid, lqi, adrc, twoDof })
+    {
+        SCOPED_TRACE(static_cast<int>(algorithm));
+        ASSERT_EQ(selector.Select(algorithm), foc::SelectResult::ok);
+
+        selector.TakeOver(turning, foc::Ampere{ -1.25f });
+
+        EXPECT_NEAR(selector.Compute(turning).Value(), -1.25f, 1e-2f);
     }
 }
 
@@ -128,4 +147,28 @@ TEST_F(TestSpeedControllerSelector, lqi_is_not_selectable_with_settings_it_canno
 
     EXPECT_EQ(selector.Select(foc::SpeedAlgorithm::lqi), foc::SelectResult::invalidParameters);
     EXPECT_EQ(selector.Active(), foc::SpeedAlgorithm::pid);
+}
+
+TEST_F(TestSpeedControllerSelector, a_bandwidth_beyond_what_the_sample_rate_supports_is_refused)
+{
+    static constexpr std::array<std::pair<foc::SpeedAlgorithm, float>, 3> limits{ {
+        { foc::SpeedAlgorithm::pid, 500.0f },
+        { foc::SpeedAlgorithm::twoDof, 500.0f },
+        { foc::SpeedAlgorithm::adrc, 1000.0f },
+    } };
+
+    for (const auto& [algorithm, limit] : limits)
+    {
+        SCOPED_TRACE(static_cast<int>(algorithm));
+        foc::SpeedControllerSelector fresh;
+        fresh.Configure(ValidParameters());
+        ASSERT_EQ(fresh.Select(algorithm), foc::SelectResult::ok);
+
+        auto tunings = foc::SpeedLoopTunings{};
+        tunings.bandwidth = 0.99f * limit;
+        EXPECT_EQ(fresh.TrySetTunings(tunings), foc::SelectResult::ok);
+
+        tunings.bandwidth = 1.01f * limit;
+        EXPECT_EQ(fresh.TrySetTunings(tunings), foc::SelectResult::invalidParameters);
+    }
 }

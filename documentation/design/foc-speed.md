@@ -2,9 +2,9 @@
 title: "FOC Speed Control"
 type: design
 status: draft
-version: 0.4.1
+version: 0.4.2
 component: foc-speed
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value             |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | FOC Speed Control |
 | Type      | design            |
 | Status    | draft             |
-| Version   | 0.4.1             |
+| Version   | 0.4.2             |
 | Component | foc-speed         |
-| Date      | 2026-11-26        |
+| Date      | 2026-12-24        |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -97,8 +97,9 @@ The inner loop receives a q-axis reference: the law's output plus the friction a
 clamps this reference once more, to a current limit that starts at I_max. The motor's overload protection can
 lower this limit ([fault-supervision.md](fault-supervision.md) Part I). The limit reaches the interrupt as one
 single-precision store, written from the
-event loop in any state and capped at I_max. The law does not see this second clamp: while it cuts the
-output the law keeps integrating up to its own clamp at I_max.
+event loop in any state and capped at I_max. The law gets the same limit with each sample and clamps its own
+output to it. Thus it does not wind up while the limit is lowered. The feed-forwards come after the law, so only
+the second clamp bounds them.
 
 The friction feed-forward is the Coulomb current of the calibration
 ([service-cogging-compensation.md](service-cogging-compensation.md), Part F) times a sign of the speed

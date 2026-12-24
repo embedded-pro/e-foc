@@ -162,3 +162,25 @@ TEST_F(TestPositionControllerSelector, every_algorithm_stays_within_the_current_
         }
     }
 }
+
+TEST_F(TestPositionControllerSelector, a_bandwidth_beyond_what_the_sample_rate_supports_is_refused)
+{
+    selector.Configure(ValidParameters());
+
+    for (auto algorithm : { foc::PositionAlgorithm::pid,
+             foc::PositionAlgorithm::cascadeP,
+             foc::PositionAlgorithm::lqr,
+             foc::PositionAlgorithm::lqi,
+             foc::PositionAlgorithm::twoDof })
+    {
+        SCOPED_TRACE(static_cast<int>(algorithm));
+        ASSERT_EQ(selector.Select(algorithm), foc::SelectResult::ok);
+
+        auto tunings = foc::PositionLoopTunings{};
+        tunings.bandwidth = 198.0f;
+        EXPECT_EQ(selector.TrySetTunings(tunings), foc::SelectResult::ok);
+
+        tunings.bandwidth = 202.0f;
+        EXPECT_EQ(selector.TrySetTunings(tunings), foc::SelectResult::invalidParameters);
+    }
+}

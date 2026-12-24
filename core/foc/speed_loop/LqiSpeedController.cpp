@@ -33,24 +33,39 @@ namespace foc
         lqi.Reset();
     }
 
+    void LqiSpeedController::TakeOver(const SpeedControlContext& context, Ampere current)
+    {
+        Reset();
+
+        const auto integralGain = lqi.GetGainIntegral().at(0, 0);
+        if (!(math::Abs(integralGain) > 0.0f))
+            return;
+
+        const SpeedLqi::StateVector state{ context.measured.Value() };
+        const SpeedLqi::OutputVector none{ 0.0f };
+        const auto excess = lqi.ComputeControl(state, none, none).at(0, 0) - current.Value() / parameters.maxCurrent.Value();
+        lqi.ComputeControl(state, SpeedLqi::OutputVector{ excess / integralGain }, none);
+    }
+
     foc::Ampere LqiSpeedController::Compute(const SpeedControlContext& context)
     {
         const SpeedLqi::StateVector state{ context.measured.Value() };
         const SpeedLqi::OutputVector measured{ context.measured.Value() };
         const SpeedLqi::OutputVector reference{ context.reference.Value() };
 
-        const auto control = lqi.ComputeControl(state, reference, measured).at(0, 0);
+        const auto demanded = lqi.ComputeControl(state, reference, measured).at(0, 0) * parameters.maxCurrent.Value();
+        const auto current = LimitToCurrentEnvelope(demanded, std::min(parameters.maxCurrent, context.currentLimit));
 
-        if (math::Abs(control) > 1.0f)
+        if (math::Abs(demanded) > math::Abs(current.Value()))
         {
-            const auto excess = control - std::clamp(control, -1.0f, 1.0f);
+            const auto excess = (demanded - current.Value()) / parameters.maxCurrent.Value();
             const auto error = context.reference.Value() - context.measured.Value();
             // Hold the integral while the error drives further out; else set it to put the command on the limit
             const auto correction = error * excess > 0.0f ? -error : excess / lqi.GetGainIntegral().at(0, 0);
             lqi.ComputeControl(state, SpeedLqi::OutputVector{ context.measured.Value() + correction }, measured);
         }
 
-        return LimitToCurrentEnvelope(control * parameters.maxCurrent.Value(), parameters.maxCurrent);
+        return current;
     }
 
     LqiSpeedController::SpeedLqi LqiSpeedController::Inert()

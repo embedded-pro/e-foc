@@ -308,3 +308,67 @@ TEST(TestDriveLimits, a_quick_stop_brakes_a_torque_mode_rotor_against_its_speed)
     EXPECT_LE(response->readyMs, response->belowStoppedMs + 11.0f);
     EXPECT_FALSE(mil.HasFault());
 }
+
+TEST(TestDriveLimits, a_quick_stop_from_a_position_law_that_commands_current_follows_its_ramp_under_load)
+{
+    constexpr float deceleration{ 500.0f };
+    constexpr float loadNm{ -0.05f };
+
+    for (const auto& [algorithm, name] : { std::pair{ foc::SpeedAlgorithm::pid, "pid" }, std::pair{ foc::SpeedAlgorithm::lqi, "lqi" },
+             std::pair{ foc::SpeedAlgorithm::adrc, "adrc" }, std::pair{ foc::SpeedAlgorithm::twoDof, "twodof" } })
+    {
+        SCOPED_TRACE(name);
+        auto scenario = QuickStopScenario(state_machine::ControlMode::position, deceleration);
+        scenario.PositionLoop(foc::PositionAlgorithm::lqr).SpeedLoop(algorithm).TorqueStep(loadNm, 20);
+        auto& limits = scenario.nvm.config.limits;
+        limits.profileVelocity = 100.0f;
+        limits.profileAcceleration = 1000.0f;
+        limits.profileDeceleration = 1000.0f;
+        limits.positionMinimum = -500.0f;
+        limits.positionMaximum = 500.0f;
+        mil::ModelInTheLoop mil{ scenario };
+        ASSERT_TRUE(mil.Align());
+        ASSERT_TRUE(mil.Enable());
+        ASSERT_TRUE(mil.SetPosition(300.0f));
+        mil.Run(std::chrono::milliseconds(500));
+        const auto from = PlantSpeed(mil);
+        ASSERT_NEAR(from, 100.0f, 2.0f);
+
+        ASSERT_EQ(mil.ControlMode().Drive().ActiveStateMachine().CmdQuickStop(), state_machine::CommandResult::ok);
+        float worst{ 0.0f };
+        for (int milliseconds = 1; milliseconds <= 150; ++milliseconds)
+        {
+            mil.Run(std::chrono::milliseconds(1));
+            const auto ramp = from - deceleration * static_cast<float>(milliseconds) / 1000.0f;
+            worst = std::max(worst, std::abs(PlantSpeed(mil) - ramp));
+        }
+        std::fprintf(stderr, "[METRIC] mil limits quick_stop_lqr law=%s from=%.1f worst_error=%.2f\n", name, from, worst);
+
+        EXPECT_LE(worst, 7.0f);
+    }
+}
+
+TEST(TestDriveLimits, no_speed_law_winds_up_against_a_derated_current_limit)
+{
+    constexpr float target{ 200.0f };
+
+    for (const auto& [algorithm, name] : { std::pair{ foc::SpeedAlgorithm::pid, "pid" }, std::pair{ foc::SpeedAlgorithm::lqi, "lqi" },
+             std::pair{ foc::SpeedAlgorithm::adrc, "adrc" }, std::pair{ foc::SpeedAlgorithm::twoDof, "twodof" } })
+    {
+        SCOPED_TRACE(name);
+        mil::ModelInTheLoop mil{ mil::Scenario{}.Recorded(recordRateHz, recordSamples).Calibrated().BootsIn(state_machine::ControlMode::speed).SpeedLoop(algorithm) };
+
+        ASSERT_TRUE(mil.Align());
+        mil.ControlMode().Commands().LimitCurrent(foc::Ampere{ 0.5f });
+        ASSERT_TRUE(mil.Enable());
+        ASSERT_TRUE(mil.SetSpeed(target));
+        ASSERT_TRUE(mil.CaptureAfterSetpoint(800.0f));
+
+        const auto overshoot = PeakSpeed(mil.Trace()) / target - 1.0f;
+        std::fprintf(stderr, "[METRIC] mil limits derated law=%s overshoot=%.4f final=%.3f\n", name, overshoot, FinalSpeed(mil.Trace()));
+
+        EXPECT_LE(overshoot, 0.05f);
+        EXPECT_NEAR(FinalSpeed(mil.Trace()), target, 0.02f * target);
+        EXPECT_TRUE(mil.Disable());
+    }
+}

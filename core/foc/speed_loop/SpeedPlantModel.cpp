@@ -23,6 +23,11 @@ namespace foc
         return 1.0f / static_cast<float>(samplingFrequency.Value());
     }
 
+    bool IsWithinSampleRate(float bandwidth, hal::Hertz samplingFrequency, float limitPerSample)
+    {
+        return bandwidth * OuterSamplePeriod(samplingFrequency) <= limitPerSample;
+    }
+
     float PlantInputGain(const MechanicalModelParameters& parameters)
     {
         return parameters.torqueConstant.Value() / parameters.inertia.Value();

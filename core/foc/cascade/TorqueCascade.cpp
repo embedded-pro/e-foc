@@ -108,9 +108,9 @@ namespace foc
         return { Ampere{ d * scale }, Ampere{ q * scale } };
     }
 
-    void TorqueCascade::SetCurrentTunings(const CurrentLoopTunings& tunings)
+    SelectResult TorqueCascade::SetCurrentTunings(const CurrentLoopTunings& tunings)
     {
-        currentLoop.SetTunings(tunings);
+        return currentLoop.SetStableTunings(tunings);
     }
 
     MotionObservation TorqueCascade::ObserveMotion() const

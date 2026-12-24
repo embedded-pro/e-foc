@@ -2,9 +2,9 @@
 title: "Runtime Controller Selection"
 type: design
 status: accepted
-version: 0.6.1
+version: 0.6.2
 component: "controller-selection"
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value                        |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Runtime Controller Selection |
 | Type      | design                       |
 | Status    | accepted                     |
-| Version   | 0.6.1                        |
+| Version   | 0.6.2                        |
 | Component | controller-selection         |
-| Date      | 2026-11-26                   |
+| Date      | 2026-12-24                   |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -382,6 +382,19 @@ below the boundary layer. The ratio of the two is therefore bounded by design. T
 handled by feedforward rather than by a larger switching gain. It is also why a setting that would bring
 the switching gain to the boundary layer is refused rather than stored.
 
+**Stability limit.** With one period of duty delay, the current loop oscillates once its gain per sample
+reaches 1. A setting or a selection beyond these limits is refused with *invalidParameters*. Here $T_s$ is
+the control period:
+
+| Algorithm          | Limit                                                              | At 20 kHz                                 |
+|--------------------|--------------------------------------------------------------------|-------------------------------------------|
+| PID, Decoupled PID | $\omega_{bw} T_s \le 0.75$                                         | 15000 rad/s                               |
+| Sliding-mode       | $1 - e^{-\omega_{bw} T_s} + K_{sw}/\phi \le 0.9$                   | gain 0.31 A at 6283 rad/s and layer 0.5 A |
+| Deadbeat           | none: the bandwidth sets only the voltage estimate                 | none                                      |
+
+An uncalibrated drive accepts a setting without this check. The check then runs when the motor model is
+applied. A drive that already stores a setting beyond the limit runs the loop at its automatic tuning.
+
 **Speed loop:**
 
 | Knob                     | Default   | Consumed by             |
@@ -406,6 +419,19 @@ Two-DOF on both outer loops derives its feedback part from the same bandwidth as
 PID law. It adds only the reference pre-filter time constant on top. The position PID law has one
 knob, its bandwidth. Its integral zero and reference weight are design constants
 ([position-loop-pid.md](../theory/position-loop-pid.md)), so the weights do not reach it.
+
+**Bandwidth limit.** An outer loop refuses a bandwidth that its sample rate cannot support, with
+*invalidParameters*. The limit is on bandwidth times sample period:
+
+| Loop     | Algorithm    | Limit (rad per sample) | At 1 kHz   |
+|----------|--------------|------------------------|------------|
+| Speed    | PID, Two-DOF | 0.5                    | 500 rad/s  |
+| Speed    | ADRC         | 1.0                    | 1000 rad/s |
+| Position | all          | 0.2                    | 200 rad/s  |
+
+The speed LQI needs no limit: its design stops at 0.5 rad per sample by itself. Beyond these limits the loop
+oscillates on the reference motors with one period of duty delay. A drive that already stores a higher
+bandwidth runs the loop at the default of the tuning record.
 
 **Automatic bandwidth.** A bandwidth that the operator has not set is *automatic*: the firmware keeps
 deriving it. The current loop derives it from the PWM rate (a fifteenth of the switching frequency).
@@ -435,8 +461,8 @@ that applying a motor model re-derives the tunings from it. An online recalibrat
 model the same way and writes them again after it, so the bandwidths it keeps are the operator's. Calibration in progress keeps the bandwidths its own
 identification steps need; the operator's record returns with the Ready that ends it. A setting
 is validated against the active algorithm before it is stored. A position LQR or LQI design that
-does not converge is refused. So is a switching gain at or above the boundary layer. Either refusal leaves the
-running law and the stored record as they were.
+does not converge is refused. So is an outer-loop bandwidth beyond its limit (Part H). So is a switching gain at
+or above the boundary layer. A refusal leaves the running law and the stored record as they were.
 
 #### Readiness Gate per Algorithm
 

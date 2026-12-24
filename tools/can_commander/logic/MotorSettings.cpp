@@ -116,10 +116,10 @@ namespace tool
             { FocParameter::currentOffsetB, "Phase B current offset", "Phase B offset:", " A", "Current-sensor offset of phase B in the calibration record.", {} },
             { FocParameter::currentOffsetC, "Phase C current offset", "Phase C offset:", " A", "Current-sensor offset of phase C in the calibration record.", {} },
             { FocParameter::coggingPeak, "Cogging torque peak", "Cogging peak:", newtonMetre, "Peak of the stored cogging map; 0 when the record holds none.", {} },
-            { FocParameter::estimatedResistance, "Estimated resistance", "Resistance:", ohm, "Online estimate of the phase resistance; 0 in torque mode, which runs no estimator.", {} },
-            { FocParameter::estimatedInductance, "Estimated inductance", "Inductance:", " mH", "Online estimate of the stator inductance; 0 in torque mode, which runs no estimator.", {} },
-            { FocParameter::estimatedInertia, "Estimated inertia", "Inertia:", kilogramSquareMetre, "Online estimate of the inertia of the rotor and its load; 0 in torque mode, which runs no estimator.", {} },
-            { FocParameter::estimatedViscousFriction, "Estimated viscous friction", "Viscous friction:", frictionUnit, "Online estimate of the viscous friction coefficient; 0 in torque mode, which runs no estimator.", {} },
+            { FocParameter::estimatedResistance, "Estimated resistance", "Resistance:", ohm, "Online estimate of the phase resistance; 0 until it settles and in torque mode, which runs no estimator.", {} },
+            { FocParameter::estimatedInductance, "Estimated inductance", "Inductance:", " mH", "Online estimate of the stator inductance; 0 until it settles and in torque mode, which runs no estimator.", {} },
+            { FocParameter::estimatedInertia, "Estimated inertia", "Inertia:", kilogramSquareMetre, "Online estimate of the inertia of the rotor and its load; 0 until it settles and in torque mode, which runs no estimator.", {} },
+            { FocParameter::estimatedViscousFriction, "Estimated viscous friction", "Viscous friction:", frictionUnit, "Online estimate of the viscous friction coefficient; 0 until it settles and in torque mode, which runs no estimator.", {} },
             { FocParameter::loopSamples, "Control loop samples", "Samples:", {}, "Control periods measured since the statistics were last cleared.", {} },
             { FocParameter::loopBudgetCycles, "Control loop budget", "Budget:", cycles, "Cycles one control period allows.", {} },
             { FocParameter::loopMinimumCycles, "Shortest control loop run", "Minimum:", cycles, "Shortest control-interrupt execution.", {} },
@@ -182,14 +182,14 @@ namespace tool
                 });
         }
 
-        void OrderSlidingModePair(std::vector<SettingChange>& settings, std::optional<float> heldSwitchingGain)
+        void OrderSlidingModePair(std::vector<SettingChange>& settings, std::optional<float> heldBoundaryLayer)
         {
             const auto gain = Find(settings, FocParameter::currentSwitchingGain);
             const auto boundary = Find(settings, FocParameter::currentBoundaryLayer);
             if (gain == settings.end() || boundary == settings.end())
                 return;
 
-            const bool boundaryFirst = heldSwitchingGain.value_or(gain->value) < boundary->value;
+            const bool boundaryFirst = heldBoundaryLayer.value_or(0.0f) < boundary->value;
             if (boundaryFirst != (boundary < gain))
                 std::iter_swap(gain, boundary);
         }
@@ -488,7 +488,7 @@ namespace tool
             if (const auto problem = SlidingModeProblem(settings, edits); !problem.empty())
                 return ChangePlan{ {}, problem };
 
-            OrderSlidingModePair(settings, edits.heldSwitchingGain);
+            OrderSlidingModePair(settings, edits.heldBoundaryLayer);
         }
 
         ChangePlan plan;

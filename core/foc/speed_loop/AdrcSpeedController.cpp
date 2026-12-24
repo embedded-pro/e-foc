@@ -29,10 +29,27 @@ namespace foc
         lastApplied = 0.0f;
     }
 
+    void AdrcSpeedController::TakeOver(const SpeedControlContext& context, Ampere current)
+    {
+        Reset();
+        if (!IsDesignable())
+            return;
+
+        // One sample from a reset observer places both states: its output the disturbance, its input the speed
+        const auto samplePeriod = OuterSamplePeriod(parameters.samplingFrequency);
+        const auto observerGain = SpeedAdrc::ObserverGainFromBandwidth(ObserverBandwidth());
+        const auto disturbance = -PlantInputGain(parameters) * current.Value();
+        const auto output = disturbance / (samplePeriod * observerGain.at(1, 0));
+        const auto acceleration = context.measured.Value() / samplePeriod - observerGain.at(0, 0) * output - disturbance;
+
+        adrc.Compute(output, output, acceleration / PlantInputGain(parameters));
+        lastApplied = current.Value();
+    }
+
     foc::Ampere AdrcSpeedController::Compute(const SpeedControlContext& context)
     {
         const auto current = adrc.Compute(context.reference.Value(), context.measured.Value(), lastApplied);
-        const auto applied = LimitToCurrentEnvelope(current, parameters.maxCurrent);
+        const auto applied = LimitToCurrentEnvelope(current, std::min(parameters.maxCurrent, context.currentLimit));
         lastApplied = applied.Value();
 
         return applied;
@@ -43,18 +60,25 @@ namespace foc
         return { 0.0f, 0.0f, 1.0f, 1.0f };
     }
 
+    bool AdrcSpeedController::IsDesignable() const
+    {
+        return AreMechanicalParametersValid(parameters) && observerBandwidthRatio > 0.0f && bandwidth > 0.0f;
+    }
+
+    float AdrcSpeedController::ObserverBandwidth() const
+    {
+        return std::min(observerBandwidthRatio * bandwidth, maxObserverBandwidthPerSample / OuterSamplePeriod(parameters.samplingFrequency));
+    }
+
     bool AdrcSpeedController::Construct()
     {
-        if (!AreMechanicalParametersValid(parameters) || observerBandwidthRatio <= 0.0f || bandwidth <= 0.0f)
+        if (!IsDesignable())
         {
             adrc = Inert();
             return false;
         }
 
-        const auto samplePeriod = OuterSamplePeriod(parameters.samplingFrequency);
-        const auto observerBandwidth = std::min(observerBandwidthRatio * bandwidth, maxObserverBandwidthPerSample / samplePeriod);
-
-        adrc = SpeedAdrc{ observerBandwidth, bandwidth, PlantInputGain(parameters), samplePeriod };
+        adrc = SpeedAdrc{ ObserverBandwidth(), bandwidth, PlantInputGain(parameters), OuterSamplePeriod(parameters.samplingFrequency) };
         return true;
     }
 }

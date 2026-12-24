@@ -26,9 +26,15 @@ namespace foc
         referenceFilter.Reset();
     }
 
+    void TwoDofSpeedController::TakeOver(const SpeedControlContext& context, Ampere current)
+    {
+        feedback.TakeOver(context, current);
+        referenceFilter.Reset(context.reference.Value());
+    }
+
     foc::Ampere TwoDofSpeedController::Compute(const SpeedControlContext& context)
     {
-        return feedback.Compute({ context.measured, foc::RadiansPerSecond{ referenceFilter.Filter(context.reference.Value()) } });
+        return feedback.Compute({ context.measured, foc::RadiansPerSecond{ referenceFilter.Filter(context.reference.Value()) }, context.currentLimit });
     }
 
     void TwoDofSpeedController::ApplyReferenceFilter()

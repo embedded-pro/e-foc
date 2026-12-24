@@ -18,7 +18,7 @@ Feature: Disconnected And Faulty Motor Wiring
   the reading does not move; in any mode, torque mode included, a reading that
   stops dead faster than the rotor could physically stop is a sensor fault.
 
-  @sil @REQ-PRO-005 @REQ-COM-001
+  @sil @REQ-PRO-005 @REQ-COM-001 @REQ-COM-002
   Scenario: A disconnected motor fails its alignment as a missing phase
     Given a disconnected motor plant
     And the motor is already calibrated
@@ -26,6 +26,7 @@ Feature: Disconnected And Faulty Motor Wiring
     When the target boots
     And the rotor alignment is attempted
     Then the state machine shall report a missing-phase fault
+    And the missing-phase fault shall have been broadcast without a request
 
   @sil @REQ-PRO-005
   Scenario: A motor with one open phase fails its alignment as a missing phase

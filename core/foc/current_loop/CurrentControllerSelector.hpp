@@ -30,5 +30,6 @@ namespace foc
         using ControllerSelector::Select;
 
         SelectResult Select(CurrentAlgorithm algorithm);
+        SelectResult SetStableTunings(const CurrentLoopTunings& tunings);
     };
 }

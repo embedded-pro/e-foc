@@ -3,6 +3,13 @@
 
 namespace foc
 {
+    namespace
+    {
+        // rad per outer sample
+        constexpr float maxFeedbackBandwidth = 0.5f;
+        constexpr float maxAdrcBandwidth = 1.0f;
+    }
+
     bool SpeedControllerTraits::IsSelectable(SpeedAlgorithm algorithm, const MechanicalModelParameters& parameters, const SpeedLoopTunings& tunings)
     {
         switch (algorithm)
@@ -10,9 +17,9 @@ namespace foc
             case SpeedAlgorithm::lqi:
                 return LqiSpeedController::IsDesignFeasible(parameters, tunings);
             case SpeedAlgorithm::adrc:
-                return AreMechanicalParametersValid(parameters);
+                return AreMechanicalParametersValid(parameters) && IsWithinSampleRate(tunings.bandwidth, parameters.samplingFrequency, maxAdrcBandwidth);
             default:
-                return true;
+                return IsWithinSampleRate(tunings.bandwidth, parameters.samplingFrequency, maxFeedbackBandwidth);
         }
     }
 
