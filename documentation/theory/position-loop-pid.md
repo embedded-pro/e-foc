@@ -1,20 +1,20 @@
 ---
-title: "Position Loop — P (Baseline)"
+title: "Position Loop — PI (Baseline)"
 type: theory
 status: draft
-version: 1.4.0
+version: 1.4.1
 component: "position-loop-pid"
-date: 2026-11-05
+date: 2026-12-24
 ---
 
-| Field     | Value                        |
-|-----------|------------------------------|
-| Title     | Position Loop — P (Baseline) |
-| Type      | theory                       |
-| Status    | draft                        |
-| Version   | 1.4.0                        |
-| Component | position-loop-pid            |
-| Date      | 2026-11-05                   |
+| Field     | Value                         |
+|-----------|-------------------------------|
+| Title     | Position Loop — PI (Baseline) |
+| Type      | theory                        |
+| Status    | draft                         |
+| Version   | 1.4.1                         |
+| Component | position-loop-pid             |
+| Date      | 2026-12-24                    |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -97,7 +97,8 @@ $$
 K_p = \omega_{bw}^p \leq \frac{\omega_{bw}^s}{5}
 $$
 
-Exceeding this limit causes the position loop to drive the speed loop into instability.
+This is a damping guideline, not a stability limit. With a first-order speed loop, the position loop
+has $\zeta = \tfrac{1}{2}\sqrt{\omega_{bw}^s/K_p}$, 1.12 at the guideline.
 
 ### Angle-Error Wrapping
 
@@ -206,8 +207,10 @@ The speed reference is clamped to $\pm\omega_{m,max}$ to prevent demanding speed
 mechanical or electrical limits of the drive:
 
 $$
-\omega_m^*[k] = \mathrm{clamp}\bigl(K_p \cdot e_\theta[k],\ -\omega_{m,max},\ \omega_{m,max}\bigr)
+\omega_m^*[k] = \mathrm{clamp}\bigl(\omega_m^*[k-1] + \Delta\omega_m^*[k],\ -\omega_{m,max},\ \omega_{m,max}\bigr)
 $$
+
+where $\Delta\omega_m^*[k]$ is the increment of the velocity form (*Integral zero and reference weighting*).
 
 ---
 
@@ -215,7 +218,7 @@ $$
 
 | Property                    | Value                                                                                  |
 |-----------------------------|----------------------------------------------------------------------------------------|
-| Ops per 1 kHz cycle         | 2 MACs (1 multiply + wrap + clamp)                                                     |
+| Ops per 1 kHz cycle         | About 5 MACs, 3 angle differences, 1 clamp                                             |
 | Steady-state position error | $(1 - b)\,\dot{\theta}^* / (0.2\,\omega_{bw}^p)$ under a constant velocity reference   |
 | Steady-state error at rest  | Zero (no steady velocity → no position error)                                          |
 | Requires J, Bf              | No                                                                                     |
@@ -232,7 +235,7 @@ $$
 - A setpoint between two cogging detents sits where the cogging torque pushes the rotor away from it.
   The loop holds there only while its stiffness, $2 J\,\omega_{bw}^s\,\omega_{bw}^p$, exceeds the
   cogging's, the detent count times its depth. On the bench at the default bandwidths (100 rad/s
-  speed, 18.8 rad/s position), the loop's 0.046 N·m/rad is half the cogging's 0.096. The
+  speed, 18.8 rad/s position), the loop's 0.047 N·m/rad is half the cogging's 0.096. The
   rotor steps between the neighbouring detents instead; 3.0 rad is such a setpoint there. Cascade P does the same. The calibration's cogging
   map removes the cogging from what the loop has to hold (`service-cogging-compensation.md`), and
   with it every position law holds 3.0 rad (REQ-CTL-003).
