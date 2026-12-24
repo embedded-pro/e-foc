@@ -1,10 +1,20 @@
 #include "core/foc/position_loop/PositionControllerSelector.hpp"
 #include "core/foc/interfaces/LoopTunings.hpp"
+#include "core/foc/speed_loop/SpeedPlantModel.hpp"
 
 namespace foc
 {
+    namespace
+    {
+        // rad per outer sample
+        constexpr float maxBandwidth = 0.2f;
+    }
+
     bool PositionControllerTraits::IsSelectable(PositionAlgorithm algorithm, const MechanicalModelParameters& parameters, const PositionLoopTunings& tunings)
     {
+        if (!IsWithinSampleRate(tunings.bandwidth, parameters.samplingFrequency, maxBandwidth))
+            return false;
+
         switch (algorithm)
         {
             case PositionAlgorithm::lqr:
