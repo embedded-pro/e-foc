@@ -16,6 +16,7 @@ namespace foc
         bool Configure(const MechanicalModelParameters& motorParameters);
         bool SetTunings(const SpeedLoopTunings& tunings);
         void Reset();
+        void TakeOver(const SpeedControlContext& context, Ampere current);
 
         foc::Ampere Compute(const SpeedControlContext& context);
 

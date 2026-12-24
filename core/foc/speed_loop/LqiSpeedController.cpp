@@ -33,6 +33,20 @@ namespace foc
         lqi.Reset();
     }
 
+    void LqiSpeedController::TakeOver(const SpeedControlContext& context, Ampere current)
+    {
+        Reset();
+
+        const auto integralGain = lqi.GetGainIntegral().at(0, 0);
+        if (!(math::Abs(integralGain) > 0.0f))
+            return;
+
+        const SpeedLqi::StateVector state{ context.measured.Value() };
+        const SpeedLqi::OutputVector none{ 0.0f };
+        const auto excess = lqi.ComputeControl(state, none, none).at(0, 0) - current.Value() / parameters.maxCurrent.Value();
+        lqi.ComputeControl(state, SpeedLqi::OutputVector{ excess / integralGain }, none);
+    }
+
     foc::Ampere LqiSpeedController::Compute(const SpeedControlContext& context)
     {
         const SpeedLqi::StateVector state{ context.measured.Value() };

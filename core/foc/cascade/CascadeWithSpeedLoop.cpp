@@ -215,6 +215,18 @@ namespace foc
         return true;
     }
 
+    bool CascadeWithSpeedLoop::IsQuickStopping() const
+    {
+        return quickStopping;
+    }
+
+    void CascadeWithSpeedLoop::TakeOverDirectCurrent(float mechanicalSpeed)
+    {
+        const RadiansPerSecond speed{ mechanicalSpeed };
+        const float flowing = outer.speedLoopOutput + outer.feedForwardCurrent;
+        speedLoop.TakeOver(SpeedControlContext{ speed, speed }, Ampere{ flowing - feedForward.friction.CurrentFor(mechanicalSpeed) });
+    }
+
     void CascadeWithSpeedLoop::SetDirectCurrentReference(float current, float referenceAcceleration)
     {
         outer.speedLoopOutput = current;

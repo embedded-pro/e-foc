@@ -71,6 +71,15 @@ namespace foc
                 active);
         }
 
+        void TakeOver(const Context& context, const Output& output)
+        {
+            std::visit([&context, &output](auto& controller)
+                {
+                    controller.TakeOver(context, output);
+                },
+                active);
+        }
+
         OPTIMIZE_FOR_SPEED Output Compute(const Context& context)
         {
             return std::visit([&context](auto& controller)

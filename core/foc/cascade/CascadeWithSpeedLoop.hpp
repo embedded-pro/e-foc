@@ -49,6 +49,8 @@ namespace foc
         void RunSpeedLoop(float mechanicalSpeed, float referenceAcceleration = 0.0f);
         void BeginQuickStop(RadiansPerSecondSquared deceleration);
         bool RunQuickStop(float mechanicalSpeed);
+        void TakeOverDirectCurrent(float mechanicalSpeed);
+        bool IsQuickStopping() const;
 
         void SetDirectCurrentReference(float current, float referenceAcceleration = 0.0f);
         float MeasureMechanicalSpeed();
