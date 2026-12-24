@@ -2,9 +2,9 @@
 title: "Position Loop — P2: Cascade P"
 type: theory
 status: draft
-version: 1.0.0
+version: 1.0.1
 component: "position-loop-cascade-p"
-date: 2026-08-31
+date: 2026-12-24
 ---
 
 | Field     | Value                         |
@@ -12,9 +12,9 @@ date: 2026-08-31
 | Title     | Position Loop — P2: Cascade P |
 | Type      | theory                        |
 | Status    | draft                         |
-| Version   | 1.0.0                         |
+| Version   | 1.0.1                         |
 | Component | position-loop-cascade-p       |
-| Date      | 2026-08-31                    |
+| Date      | 2026-12-24                    |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -84,6 +84,9 @@ graph LR
     PLANT -->|"θm"| TH
 ```
 
+**Saturation**: the error is clamped to $\pm\pi$ before the gain. Thus the feedback never asks for more than
+$K_v\,\pi$. Only a move that is not folded into one turn reaches this bound.
+
 **Position-loop bandwidth**:
 
 $$
@@ -103,7 +106,7 @@ when the velocity reference signal carries noise.
 
 **Motion profile**: while a profile is active (`position-motion-profile.md`) the firmware sets
 $K_{ff} = 1$. It takes the profile velocity $\dot r$ as the velocity reference. Thus the output is
-$\omega_m^* = K_v\,(r - \theta_m) + \dot r$. The acceleration feed-forward $J\ddot r / K_t$ is added to the
+$\omega_m^* = K_v\,(r - \theta_m) + \dot r$. The velocity term is added after the clamp. The acceleration feed-forward $J\ddot r / K_t$ is added to the
 q-axis current. Without a profile the term is zero.
 
 **Tuning**:
