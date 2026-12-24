@@ -2,9 +2,9 @@
 title: "Embedded Performance Optimization"
 type: theory
 status: approved
-version: 1.5.0
+version: 1.5.1
 component: "foc"
-date: 2026-11-11
+date: 2026-12-24
 ---
 
 | Field     | Value                             |
@@ -51,9 +51,8 @@ $$
 
 ### ARM Cortex-M4 Instruction Pipeline
 
-The Cortex-M4 uses a 3-stage pipeline (fetch, decode, execute) with a dual-issue capability for
-certain instruction pairs.  The FPU (FPv4-SP) adds a separate pipelined floating-point execution
-unit.  Key throughput properties:
+The Cortex-M4 uses a single-issue 3-stage pipeline (fetch, decode, execute).  The FPU (FPv4-SP) adds a
+separate pipelined floating-point execution unit.  Key throughput properties:
 
 | Instruction         | Description             | Latency (cycles) | Throughput (cycles/inst) |
 |---------------------|-------------------------|------------------|--------------------------|
@@ -99,13 +98,14 @@ The GCC/Clang compiler applies transformations that can drastically change cycle
 ### Virtual Dispatch Cost Model
 
 A virtual function call requires:
-1. Load vtable pointer from `this` (1 load, possible cache miss).
-2. Load function pointer from vtable (1 load, possible i-cache miss).
-3. Indirect branch `blx rN` (3+ cycles, branch predictor cannot speculate).
+1. Load vtable pointer from `this` (1 load).
+2. Load function pointer from vtable (1 load, from flash).
+3. Indirect branch `blx rN` (3+ cycles, the pipeline refills).
 4. Callee setup/teardown (push/pop, stack frame).
 
-Total overhead: 6–20+ cycles per call depending on cache state.  At 40 ns per virtual call (120 MHz),
-10 virtual calls per FOC iteration consume 400 ns — approximately 6.7 % of the 20 kHz budget.
+Total overhead: 6–20 cycles per call, depending on the flash wait states.  At 120 MHz this is 50–170 ns.
+Ten virtual calls per FOC iteration cost 60–200 cycles, 1–3.3 % of the 6000-cycle period.  The compiler
+also cannot inline through the call, which usually costs more than the call itself.
 
 For the FOC path, prefer static dispatch (non-virtual, `inline`, `constexpr`) for all computation
 that occurs inside the ISR.
