@@ -58,6 +58,22 @@ THEN(R"(the state machine shall report a(n) {word} fault)", (std::string fault))
         << "Motor faulted, but not with the expected " << fault << " code";
 }
 
+THEN(R"(the {word} fault shall have been broadcast without a request)", (std::string fault))
+{
+    auto& fixture = context.Get<Fixture>();
+    const auto expected = FaultCodeFromName(fault);
+    ASSERT_TRUE(expected.has_value()) << "Unknown fault: " << fault;
+
+    // Only the fault broadcast carries emergency priority; a telemetry answer does not
+    const auto broadcastId = hal::Can::Id::Create29BitId(services::MakeCanId(services::CanPriority::emergency,
+        can::focMotorCategoryId, can::focTelemetryStatusResponseId, fixture.ServerNodeId()));
+    const auto frame = fixture.WaitForCapturedCanFrame(broadcastId, Fixture::CaptureMark{ 0 }, std::chrono::seconds{ 1 });
+
+    ASSERT_TRUE(frame.has_value()) << "The drive sent no fault broadcast";
+    ASSERT_EQ(frame->size(), 2u);
+    EXPECT_EQ((*frame)[1], static_cast<uint8_t>(*expected));
+}
+
 THEN(R"(the motor shall refuse to run)")
 {
     auto& fixture = context.Get<Fixture>();

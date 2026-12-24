@@ -2,9 +2,9 @@
 title: "Service: FOC State Machine"
 type: design
 status: draft
-version: 0.13.1
+version: 0.13.2
 component: state-machine
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value                      |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Service: FOC State Machine |
 | Type      | design                     |
 | Status    | draft                      |
-| Version   | 0.13.1                     |
+| Version   | 0.13.2                     |
 | Component | state-machine              |
-| Date      | 2026-11-26                 |
+| Date      | 2026-12-24                 |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -787,8 +787,7 @@ The split is therefore: **latch and cut the bridge in the interrupt, record the 
 
 The registered handler latches the fault and stops the FOC controller synchronously. It does this unconditionally,
 without a look at the state, because hardware that says "fault" outranks what the state machine believes it was
-doing. It then hands the fault-detected event to the event dispatcher. The secondary handler, which broadcasts the
-fault over CAN, already worked this way.
+doing. It then hands the fault-detected event to the event dispatcher.
 
 The latch is an atomic compare-and-set of the pending fault code from *none*, plus a write of the latch flag. That
 is all that an interrupt may do here. The tracing, the multi-word state write and the pending-command completion
