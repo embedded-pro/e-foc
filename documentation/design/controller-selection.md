@@ -2,9 +2,9 @@
 title: "Runtime Controller Selection"
 type: design
 status: accepted
-version: 0.6.1
+version: 0.6.2
 component: "controller-selection"
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value                        |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Runtime Controller Selection |
 | Type      | design                       |
 | Status    | accepted                     |
-| Version   | 0.6.1                        |
+| Version   | 0.6.2                        |
 | Component | controller-selection         |
-| Date      | 2026-11-26                   |
+| Date      | 2026-12-24                   |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -407,6 +407,19 @@ PID law. It adds only the reference pre-filter time constant on top. The positio
 knob, its bandwidth. Its integral zero and reference weight are design constants
 ([position-loop-pid.md](../theory/position-loop-pid.md)), so the weights do not reach it.
 
+**Bandwidth limit.** An outer loop refuses a bandwidth that its sample rate cannot support, with
+*invalidParameters*. The limit is on bandwidth times sample period:
+
+| Loop     | Algorithm    | Limit (rad per sample) | At 1 kHz   |
+|----------|--------------|------------------------|------------|
+| Speed    | PID, Two-DOF | 0.5                    | 500 rad/s  |
+| Speed    | ADRC         | 1.0                    | 1000 rad/s |
+| Position | all          | 0.2                    | 200 rad/s  |
+
+The speed LQI needs no limit: its design stops at 0.5 rad per sample by itself. Beyond these limits the loop
+oscillates on the reference motors with one period of duty delay. A drive that already stores a higher
+bandwidth runs the loop at the default of the tuning record.
+
 **Automatic bandwidth.** A bandwidth that the operator has not set is *automatic*: the firmware keeps
 deriving it. The current loop derives it from the PWM rate (a fifteenth of the switching frequency).
 The speed loop uses 100 rad/s, and the position loop 2π·3 rad/s. The automatic current loop is also limited by the
@@ -435,8 +448,8 @@ that applying a motor model re-derives the tunings from it. An online recalibrat
 model the same way and writes them again after it, so the bandwidths it keeps are the operator's. Calibration in progress keeps the bandwidths its own
 identification steps need; the operator's record returns with the Ready that ends it. A setting
 is validated against the active algorithm before it is stored. A position LQR or LQI design that
-does not converge is refused. So is a switching gain at or above the boundary layer. Either refusal leaves the
-running law and the stored record as they were.
+does not converge is refused. So is an outer-loop bandwidth beyond its limit (Part H). So is a switching gain at
+or above the boundary layer. A refusal leaves the running law and the stored record as they were.
 
 #### Readiness Gate per Algorithm
 
