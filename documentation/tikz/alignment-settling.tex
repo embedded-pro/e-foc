@@ -4,30 +4,30 @@
 \begin{axis}[
   width=0.72\textwidth, height=5.5cm,
   xlabel={Time}, ylabel={Rotor angle (normalised)},
-  xmin=0, xmax=10, ymin=-0.15, ymax=1.35,
+  xmin=0, xmax=14, ymin=-0.15, ymax=1.35,
   xtick=\empty,
-  ytick={0,0.9,1.0}, yticklabels={0,$0.9\,\theta^*$,$\theta^*$},
+  ytick={0,1.0}, yticklabels={0,$\theta^*$},
   grid=major, grid style={dashed,gray!40},
   tick label style={font=\small}, label style={font=\small},
 ]
-% settlement band — plain TikZ \fill with axis cs: coordinates, no extra library
+% the run of still samples, plain TikZ \fill with axis cs: coordinates, no extra library
 \fill[OliveGreen!25, opacity=0.8]
-  (axis cs:6.5,0.95) rectangle (axis cs:10,1.05);
-% under-damped 2nd-order response, zeta~0.3, wn~1.05
+  (axis cs:11.4,-0.15) rectangle (axis cs:13.2,1.35);
+% under-damped 2nd-order response, zeta = 0.4, wn = 1
 % drawn after the fill so the curve appears on top
-\addplot[thick, RoyalBlue, domain=0:10, samples=200]
+\addplot[thick, RoyalBlue, domain=0:14, samples=200]
   {1 - exp(-0.4*x)*(cos(deg(0.917*x)) + (0.4/0.917)*sin(deg(0.917*x)))};
-\addplot[dashed, gray, domain=0:10] {1.0};
-\addplot[OliveGreen, dashed, domain=6.5:10] {1.05};
-\addplot[OliveGreen, dashed, domain=6.5:10] {0.95};
-\node[font=\footnotesize, OliveGreen, anchor=south] at (axis cs:8.25,1.06)
-  {settlement window};
+\addplot[dashed, gray, domain=0:14] {1.0};
+\node[font=\footnotesize, OliveGreen, anchor=east, align=right] at (axis cs:11.2,0.35)
+  {$M$ samples in a row,\\each change $<\epsilon_{threshold}$};
+\draw[OliveGreen, thick] (axis cs:13.2,-0.15) -- (axis cs:13.2,1.35);
+\node[font=\footnotesize, OliveGreen, anchor=south east] at (axis cs:13.2,1.12) {settled};
 \draw[arr] (axis cs:0,-0.1) -- (axis cs:0,0.0);
 \node[font=\footnotesize, anchor=north] at (axis cs:0.3,-0.12) {step};
 \end{axis}
 \end{tikzpicture}
 \caption{Under-damped settling toward target angle $\theta^*$.
-  The rotor is declared settled when it stays within $\pm 5\%$ of $\theta^*$
-  for $M$ consecutive checks.}
+  The rotor is declared settled when its position changes by less than
+  $\epsilon_{threshold}$ between samples, $M$ times in a row.}
 \label{fig:alignment-settling}
 \end{figure}

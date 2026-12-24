@@ -2,9 +2,9 @@
 title: "Motor Alignment — Encoder Zero-Point Calibration"
 type: theory
 status: approved
-version: 1.1.0
+version: 1.1.1
 component: "service-alignment"
-date: 2026-11-06
+date: 2026-12-24
 ---
 
 | Field     | Value                                            |
@@ -12,9 +12,9 @@ date: 2026-11-06
 | Title     | Motor Alignment — Encoder Zero-Point Calibration |
 | Type      | theory                                           |
 | Status    | approved                                         |
-| Version   | 1.1.0                                            |
+| Version   | 1.1.1                                            |
 | Component | service-alignment                                |
-| Date      | 2026-11-06                                       |
+| Date      | 2026-12-24                                       |
 
 ## Overview
 
