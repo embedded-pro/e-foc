@@ -346,18 +346,12 @@ namespace integration
     bool Fixture::WaitForCanFrame(hal::Can::Id expectedId, hal::Can::Message& outPayload,
         std::chrono::milliseconds timeout, std::chrono::milliseconds& outElapsed)
     {
-        return interactor.WaitForCanFrame(expectedId, outPayload, timeout, canReference, outElapsed);
+        return interactor.WaitForCanFrame(expectedId, outPayload, timeout, {}, outElapsed);
     }
 
     void Fixture::StartCanCapture()
     {
         interactor.ClearCanFrames();
-        canReference = {};
-    }
-
-    void Fixture::MarkCanReference()
-    {
-        canReference = std::chrono::steady_clock::now();
     }
 
     std::optional<hal::Can::Message> Fixture::FindCapturedCanFrame(hal::Can::Id id, CaptureMark from) const

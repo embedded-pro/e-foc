@@ -2,7 +2,6 @@
 #include "integration_tests/support/TerminalFixture.hpp"
 #include "integration_tests/support/interactor/hardware/Timeouts.hpp"
 #include <array>
-#include <cmath>
 #include <gtest/gtest.h>
 #include <optional>
 #include <regex>
@@ -35,7 +34,7 @@ WHEN(R"(the ADC phase current measurement is requested)")
     fixture.FlushPartialLines(hil::timeouts::asyncCommand);
 }
 
-THEN(R"(the measured phase currents shall be within the idle current range)")
+THEN(R"(the measured phase currents shall each be within {float} A of zero)", (float limit))
 {
     const auto& lines = context.Get<TerminalFixture>().allLines;
     ASSERT_FALSE(lines.empty()) << "No ADC measurement response received";
@@ -48,6 +47,6 @@ THEN(R"(the measured phase currents shall be within the idle current range)")
     ASSERT_FALSE(samples.empty()) << "Could not find any 'a;b;c' phase-current sample row in ADC output";
 
     for (const auto& sample : samples)
-        EXPECT_TRUE(std::isfinite(sample[0]) && std::isfinite(sample[1]) && std::isfinite(sample[2]))
-            << "Phase current sample contains non-finite value";
+        for (const auto current : sample)
+            EXPECT_NEAR(current, 0.0f, limit);
 }
