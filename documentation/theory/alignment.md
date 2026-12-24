@@ -2,9 +2,9 @@
 title: "Motor Alignment — Encoder Zero-Point Calibration"
 type: theory
 status: approved
-version: 1.1.0
+version: 1.1.1
 component: "service-alignment"
-date: 2026-11-06
+date: 2026-12-24
 ---
 
 | Field     | Value                                            |
@@ -12,9 +12,9 @@ date: 2026-11-06
 | Title     | Motor Alignment — Encoder Zero-Point Calibration |
 | Type      | theory                                           |
 | Status    | approved                                         |
-| Version   | 1.1.0                                            |
+| Version   | 1.1.1                                            |
 | Component | service-alignment                                |
-| Date      | 2026-11-06                                       |
+| Date      | 2026-12-24                                       |
 
 ## Overview
 
@@ -79,19 +79,21 @@ i.e. the rotor d-axis aligns with the applied stator field. The $\delta = \pi$ e
 The rotor motion during alignment is governed by the Newton-Euler equation:
 
 $$
-J \ddot{\theta}_r + B \dot{\theta}_r = \tau_{sync} = K_{mag} \sin(\theta_e^{field} - \theta_r)
+J \ddot{\theta}_m + B \dot{\theta}_m = \tau_{sync} = K_{mag} \sin(\theta_e^{field} - \theta_r), \qquad \theta_r = p\,\theta_m
 $$
 
-Linearising around the equilibrium $\theta_r \rightarrow \theta_e^{field}$ (small $\delta$, $\sin\delta \approx \delta$):
+The inertia and the friction act on the mechanical angle $\theta_m$; the torque depends on the electrical angle
+$\theta_r$. Linearising around the equilibrium $\theta_r \rightarrow \theta_e^{field}$ (small $\delta$,
+$\sin\delta \approx \delta$, $\ddot\delta = -p\,\ddot\theta_m$):
 
 $$
-J \ddot{\delta} + B \dot{\delta} + K_{mag}\, \delta = 0
+J \ddot{\delta} + B \dot{\delta} + p\,K_{mag}\, \delta = 0
 $$
 
 This is a damped second-order system with:
 
 $$
-\omega_n = \sqrt{\frac{K_{mag}}{J}}, \qquad \zeta = \frac{B}{2\sqrt{K_{mag} J}}
+\omega_n = \sqrt{\frac{p\,K_{mag}}{J}}, \qquad \zeta = \frac{B}{2\sqrt{p\,K_{mag} J}}
 $$
 
 Typical PMSM rotor assemblies are underdamped ($\zeta < 1$), so the rotor overshoots and oscillates
