@@ -176,6 +176,11 @@ namespace foc
         command.quadratureLimit = std::clamp(limit.Value(), 0.0f, maxCurrent.Value());
     }
 
+    Ampere CascadeWithSpeedLoop::QuadratureCurrentLimit() const
+    {
+        return Ampere{ command.quadratureLimit };
+    }
+
     void CascadeWithSpeedLoop::SetSpeedReference(RadiansPerSecond reference)
     {
         if (!quickStopping)
@@ -192,7 +197,7 @@ namespace foc
 
     void CascadeWithSpeedLoop::RunSpeedLoop(float mechanicalSpeed, float referenceAcceleration)
     {
-        outer.speedLoopOutput = speedLoop.Compute(SpeedControlContext{ RadiansPerSecond{ mechanicalSpeed }, RadiansPerSecond{ outer.speedReference }, Ampere{ command.quadratureLimit } }).Value();
+        outer.speedLoopOutput = speedLoop.Compute(SpeedControlContext{ RadiansPerSecond{ mechanicalSpeed }, RadiansPerSecond{ outer.speedReference }, QuadratureCurrentLimit() }).Value();
         outer.feedForwardCurrent = feedForward.friction.CurrentFor(outer.speedReference) + accelerationCurrentGain * referenceAcceleration;
     }
 

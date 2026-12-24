@@ -1,4 +1,5 @@
 #include "core/foc/position_loop/LqiPositionController.hpp"
+#include <algorithm>
 
 namespace foc
 {
@@ -47,9 +48,11 @@ namespace foc
 
         const auto command = ControlDesign().ComputeControl(Design::StateVector{ accumulatedDeviation, deviation, scaledSpeed });
         const auto unlimited = command.at(0, 0) * CurrentPerNormalizedInput();
-        const auto limited = LimitToCurrentEnvelope(unlimited, MaxCurrent());
+        const auto limited = LimitToCurrentEnvelope(unlimited, std::min(MaxCurrent(), context.currentLimit));
 
-        if (limited.Value() != unlimited)
+        const auto excess = unlimited - limited.Value();
+        // A negative deviation asks for more positive current: hold the integral only while it drives further out
+        if (deviation * excess < 0.0f)
             accumulatedDeviation -= deviation;
 
         return { PositionOutputKind::currentReference, limited.Value() };

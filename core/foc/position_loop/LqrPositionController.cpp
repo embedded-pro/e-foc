@@ -1,4 +1,5 @@
 #include "core/foc/position_loop/LqrPositionController.hpp"
+#include <algorithm>
 
 namespace foc
 {
@@ -37,7 +38,7 @@ namespace foc
         const auto deviation = -PositionDifference(context.reference, context.measured, context.direct);
         const auto scaledSpeed = (context.measuredSpeed.Value() - context.referenceSpeed.Value()) * SamplePeriod();
         const auto command = ControlDesign().ComputeControl(Design::StateVector{ deviation, scaledSpeed });
-        const auto action = LimitToCurrentEnvelope(command.at(0, 0) * CurrentPerNormalizedInput(), MaxCurrent()).Value();
+        const auto action = LimitToCurrentEnvelope(command.at(0, 0) * CurrentPerNormalizedInput(), std::min(MaxCurrent(), context.currentLimit)).Value();
 
         return { PositionOutputKind::currentReference, action };
     }

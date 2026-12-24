@@ -2,7 +2,7 @@
 title: "FOC Position Control"
 type: design
 status: draft
-version: 0.6.2
+version: 0.6.3
 component: foc-position
 date: 2026-12-24
 ---
@@ -12,7 +12,7 @@ date: 2026-12-24
 | Title     | FOC Position Control |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.6.2                |
+| Version   | 0.6.3                |
 | Component | foc-position         |
 | Date      | 2026-12-24           |
 
@@ -87,7 +87,7 @@ The position controller selection holds every position algorithm without heap al
 - **Speed reference** (PID, Cascade P, Two-DOF): the value is written as the speed setpoint. The speed loop runs immediately afterwards in the same callback, as it always has.
 - **Current reference** (LQR, LQI): the speed loop is skipped entirely and the value becomes the q-axis current setpoint directly. These laws carry ω in their own state vector and already regulate it. Running them on top of a speed loop would stack two regulators on the same state.
 
-The speed-reference laws saturate at one loop bandwidth of speed per π radians of error. The current-reference laws clamp to ± I_max, and LQI stops accumulating its integral state whenever that clamp is active.
+The speed-reference laws saturate at one loop bandwidth of speed per π radians of error. The current-reference laws clamp to ± I_max, or to the lower limit that the overload or winding-temperature protection sets ([fault-supervision.md](fault-supervision.md), Parts I and K). While that clamp is active, LQI holds its integral state against an error that drives the command further out. An error of the other sign unwinds it.
 
 See [controller-selection.md](controller-selection.md) for the algorithm set and the numerical conditioning the state feedback designs require. It also gives the rules governing when a selection or a retune is refused.
 

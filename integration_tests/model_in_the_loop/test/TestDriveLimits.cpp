@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <gtest/gtest.h>
 #include <numbers>
+#include <optional>
 #include <variant>
 
 namespace
@@ -28,6 +29,19 @@ namespace
     float FinalSpeed(const integration::response::PlantTrace& trace)
     {
         return trace.Samples().empty() ? 0.0f : trace.Samples().back().omegaMech;
+    }
+
+    std::optional<float> WorstPositionErrorAfter(mil::ModelInTheLoop& mil, float target, float milliseconds)
+    {
+        const auto setpointTick = mil.SetpointTick();
+        if (!setpointTick)
+            return std::nullopt;
+
+        std::optional<float> worst;
+        for (const auto& sample : mil.Trace().Samples())
+            if (sample.tick >= *setpointTick + mil.TicksFromMilliseconds(milliseconds))
+                worst = std::max(worst.value_or(0.0f), std::abs(sample.thetaMech - target));
+        return worst;
     }
 }
 
@@ -369,6 +383,32 @@ TEST(TestDriveLimits, no_speed_law_winds_up_against_a_derated_current_limit)
 
         EXPECT_LE(overshoot, 0.05f);
         EXPECT_NEAR(FinalSpeed(mil.Trace()), target, 0.02f * target);
+        EXPECT_TRUE(mil.Disable());
+    }
+}
+
+TEST(TestDriveLimits, the_lqi_position_law_settles_under_a_derated_current_limit)
+{
+    constexpr float settled{ 0.02f };
+
+    for (const float target : { 1.0f, 10.0f })
+    {
+        SCOPED_TRACE(target);
+        mil::ModelInTheLoop mil{ mil::Scenario{}.Recorded(recordRateHz, 4000).Calibrated().BootsIn(state_machine::ControlMode::position).PositionLoop(foc::PositionAlgorithm::lqi) };
+
+        ASSERT_TRUE(mil.Align());
+        mil.ControlMode().Commands().LimitCurrent(foc::Ampere{ 0.5f });
+        ASSERT_TRUE(mil.SetPosition(0.0f));
+        ASSERT_TRUE(mil.Enable());
+        mil.Run(std::chrono::milliseconds(300));
+        ASSERT_TRUE(mil.SetPosition(target));
+        mil.Run(std::chrono::milliseconds(3000));
+
+        const auto lateError = WorstPositionErrorAfter(mil, target, 2000.0f);
+        ASSERT_TRUE(lateError.has_value());
+        std::fprintf(stderr, "[METRIC] mil limits derated position law=lqi target=%.1f late_error=%.4f\n", target, *lateError);
+
+        EXPECT_LE(*lateError, settled);
         EXPECT_TRUE(mil.Disable());
     }
 }
