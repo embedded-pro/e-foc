@@ -35,8 +35,10 @@ namespace state_machine
         auto tunings = StoredCurrentTunings();
         tunings.bandwidth = bandwidth;
 
+        if (drive.Controller<foc::CurrentLoopTunable>()->SetCurrentTunings(tunings) != foc::SelectResult::ok)
+            return TuningResult::outOfRange;
+
         StoreTunings(config, tunings);
-        drive.Controller<foc::CurrentLoopTunable>()->SetCurrentTunings(EffectiveCurrentTunings());
         configWriter.Persist();
         return TuningResult::ok;
     }
@@ -133,8 +135,8 @@ namespace state_machine
 
     void TuningSettings::ApplyOperatorTunings()
     {
-        if (auto* tunable = drive.Controller<foc::CurrentLoopTunable>())
-            tunable->SetCurrentTunings(EffectiveCurrentTunings());
+        if (auto* tunable = drive.Controller<foc::CurrentLoopTunable>(); tunable != nullptr && tunable->SetCurrentTunings(EffectiveCurrentTunings()) != foc::SelectResult::ok)
+            tracer.Trace() << "[SM] Current settings not applied: the active law cannot be designed with them";
 
         if (auto* tunable = drive.Controller<foc::SpeedLoopTunable>(); tunable != nullptr && tunable->SetSpeedTunings(*EffectiveSpeedTunings()) != foc::SelectResult::ok)
             tracer.Trace() << "[SM] Speed settings not applied: the active law cannot be designed with them";
@@ -153,8 +155,16 @@ namespace state_machine
             onDone(gate);
         else
         {
+            const auto previous = StoredCurrentTunings();
             StoreTunings(config, tunings);
-            drive.Controller<foc::CurrentLoopTunable>()->SetCurrentTunings(EffectiveCurrentTunings());
+
+            if (drive.Controller<foc::CurrentLoopTunable>()->SetCurrentTunings(EffectiveCurrentTunings()) != foc::SelectResult::ok)
+            {
+                StoreTunings(config, previous);
+                onDone(SettingResult::invalidParameters);
+                return;
+            }
+
             transaction.StoreAndPersist(onDone);
         }
     }

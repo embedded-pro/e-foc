@@ -9,9 +9,9 @@ namespace foc
     }
 
     template<class FocInterface>
-    void SpeedLoopDrive<FocInterface>::SetCurrentTunings(const CurrentLoopTunings& tunings)
+    SelectResult SpeedLoopDrive<FocInterface>::SetCurrentTunings(const CurrentLoopTunings& tunings)
     {
-        SetCurrentTuningsImpl(tunings);
+        return SetCurrentTuningsImpl(tunings);
     }
 
     template<class FocInterface>

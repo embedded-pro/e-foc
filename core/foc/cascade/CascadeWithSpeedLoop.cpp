@@ -53,9 +53,9 @@ namespace foc
         return speedLoop.Configure(parameters);
     }
 
-    void CascadeWithSpeedLoop::SetCurrentTuningsImpl(const CurrentLoopTunings& tunings)
+    SelectResult CascadeWithSpeedLoop::SetCurrentTuningsImpl(const CurrentLoopTunings& tunings)
     {
-        currentLoop.SetTunings(tunings);
+        return currentLoop.SetStableTunings(tunings);
     }
 
     SelectResult CascadeWithSpeedLoop::SetSpeedTuningsImpl(const SpeedLoopTunings& tunings)
