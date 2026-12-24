@@ -2,9 +2,9 @@
 title: "Mechanical Parameters Identification — Friction and Inertia"
 type: theory
 status: approved
-version: 1.0.1
+version: 1.0.2
 component: "service-mechanical-ident"
-date: 2026-11-08
+date: 2026-12-24
 ---
 
 | Field     | Value                                                       |
@@ -12,9 +12,9 @@ date: 2026-11-08
 | Title     | Mechanical Parameters Identification — Friction and Inertia |
 | Type      | theory                                                      |
 | Status    | approved                                                    |
-| Version   | 1.0.1                                                       |
+| Version   | 1.0.2                                                       |
 | Component | service-mechanical-ident                                    |
-| Date      | 2026-11-08                                                  |
+| Date      | 2026-12-24                                                  |
 
 ## Overview
 
@@ -305,7 +305,7 @@ graph TD
 
     UPD --> OUT_J[Ĵ = θ̂&#91;1&#93;]
     UPD --> OUT_B[B̂ = θ̂&#91;2&#93;]
-    UPD --> OUT_T[τ̂₀ = θ̂&#91;3&#93;]
+    UPD --> OUT_T[τ̂₀ = θ̂&#91;0&#93;]
 
     COV --> CONV{Convergence\ncheck}
     UPD --> CONV
