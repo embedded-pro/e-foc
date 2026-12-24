@@ -129,7 +129,7 @@ translates each command the server decodes into the matching state machine call:
   - a start-up setting or the telemetry rate from the stored configuration.
   The read-only parameters report, never flagged automatic:
   - the current offsets and the cogging-map peak from the calibration record in RAM;
-  - the active mode's online estimates (0 in torque mode, which runs none);
+  - the active mode's online estimates (0 until they settle, and in torque mode, which runs none);
   - the control-loop statistics of the platform diagnostics;
   - the reset cause the platform reported at start-up.
 - Calibrate → calibration on the active mode's state machine, answered when the sequence ends. The answer is

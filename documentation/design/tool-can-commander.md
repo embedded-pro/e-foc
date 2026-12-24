@@ -2,9 +2,9 @@
 title: "CAN Commander Design"
 type: design
 status: draft
-version: 0.25.2
+version: 0.25.3
 component: "tool-can-commander"
-date: 2026-11-28
+date: 2026-12-24
 ---
 
 | Field     | Value                |
@@ -12,9 +12,9 @@ date: 2026-11-28
 | Title     | CAN Commander Design |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.25.2               |
+| Version   | 0.25.3               |
 | Component | tool-can-commander   |
-| Date      | 2026-11-28           |
+| Date      | 2026-12-24           |
 
 ---
 
@@ -353,7 +353,7 @@ motor runs.
 The **Diagnostics** tab shows what the controller measured or derived and cannot be edited:
 
 - the calibration record's current-sensor offsets and cogging peak;
-- the online estimates (zero in torque mode, which runs no estimator);
+- the online estimates (zero until they settle, and in torque mode, which runs no estimator);
 - the control-loop statistics;
 - the cause of the last reset, named.
 

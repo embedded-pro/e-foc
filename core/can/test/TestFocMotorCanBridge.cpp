@@ -2809,6 +2809,20 @@ TEST_F(FocMotorCanBridgeTest, QueryParameter_WindingTemperature_WithoutACalibrat
     EXPECT_TRUE(std::isnan(AnsweredParameter().value));
 }
 
+TEST_F(FocMotorCanBridgeTest, QueryParameter_OnlineEstimates_ThatHaveNotSettled_AreZeroNotTheCalibrationRecord)
+{
+    ConstructFixtureInReady();
+    GivenModeSelected(can::FocMotorMode::speed);
+    ResetCaptures();
+    ASSERT_GT(coordinator->Drive().ActiveStateMachine().CurrentOnlineEstimates()->resistance.Value(), 0.0f);
+
+    for (const auto parameter : { can::FocParameter::estimatedResistance, can::FocParameter::estimatedInductance, can::FocParameter::estimatedInertia, can::FocParameter::estimatedViscousFriction })
+    {
+        DispatchQueryParameter(parameter);
+        ExpectAnswered(0.0f, false);
+    }
+}
+
 TEST_F(FocMotorCanBridgeTest, QueryParameter_OnlineEstimates_InSpeedMode_ReportTheEstimators)
 {
     ConstructFixture();
