@@ -306,8 +306,8 @@ Three properties of this scheme matter in practice:
   flows back into the bus still needs the per-phase check.
 - **A fault leaves the motor coasting**, not braked: every gate off, the bridge latched until the fault is
   cleared. The clear budget is three, restored after 10 s of clean running. A 250 ms dwell before a clear
-  applies on platforms that report their protection status. The TI platform reports it as unknown, so there only
-  the budget applies (`documentation/design/error-handling.md`).
+  applies on targets that report their protection status, which every current board does. On a target that
+  reports it as unknown, only the budget applies (`documentation/design/error-handling.md`).
 
 On the FRDM-MC-LVPMSM board there are no comparators; the shared software check is the only
 over-current protection.
