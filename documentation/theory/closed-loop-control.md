@@ -2,9 +2,9 @@
 title: "Closed-Loop Control of a PMSM"
 type: theory
 status: draft
-version: 0.2.2
+version: 0.2.3
 component: "closed-loop-control"
-date: 2026-11-08
+date: 2026-12-24
 ---
 
 | Field     | Value                         |
@@ -12,9 +12,9 @@ date: 2026-11-08
 | Title     | Closed-Loop Control of a PMSM |
 | Type      | theory                        |
 | Status    | draft                         |
-| Version   | 0.2.2                         |
+| Version   | 0.2.3                         |
 | Component | closed-loop-control           |
-| Date      | 2026-11-08                    |
+| Date      | 2026-12-24                    |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -177,9 +177,10 @@ outer crossover $\omega_{c,o}$:
 | 10                                   | 5.7°                         |
 | 20                                   | 2.9°                         |
 
-A ratio of 5–10 is the usual compromise. e-foc keeps the current loop at least ten times the default speed
-loop (`documentation/design/controller-selection.md`, automatic bandwidth). The speed loop chapter uses
-the same rule (`documentation/theory/speed-loop-pi.md`).
+A ratio of 5–10 is the usual compromise. e-foc keeps the current-loop bandwidth at least ten times the default
+speed-loop bandwidth (`documentation/design/controller-selection.md`, automatic bandwidth). The speed loop chapter
+uses the same rule (`documentation/theory/speed-loop-pi.md`). The speed loop crosses over at about twice its
+bandwidth (§7), so ten times in bandwidth is a ratio of 5 in this table.
 
 ### 4. Feedback Signals
 
@@ -287,7 +288,9 @@ models the delay explicitly (the two-step deadbeat of `current-loop-deadbeat.md`
 The **speed loop** has its own delay. The 1 ms window difference is the average speed over the last
 millisecond, half a window old. The speed controller runs as soon as the window closes. The next 20 kHz period
 picks up the current reference it produces. That reference is held for the next millisecond, half a window
-late on average. With $T_d \approx 1$ ms, a 100 rad/s speed loop loses 5.7°, a 300 rad/s loop 17°.
+late on average. The factor 2 on the speed PI's $K_p$ ([speed-loop-pi.md](speed-loop-pi.md)) puts its crossover
+at about $2\,\omega_{bw}$. With $T_d \approx 1$ ms, a 100 rad/s speed loop therefore loses 11.5°, a 300 rad/s
+loop 35°.
 
 **Sampling the right instant.** The symmetric ripple crosses its mean at the centre of the PWM period.
 Sampling the phase currents there takes the average current without filtering it. Thus the current loop
@@ -296,7 +299,8 @@ carries no filter delay and no aliased ripple.
 ### 8. Choosing Bandwidths
 
 **What the number is.** Each loop has one tuning knob, its closed-loop bandwidth $\omega_{bw}$. This is the
-frequency up to which the loop's output follows its reference, close to the crossover of §2. It states how
+frequency up to which the loop's output follows its reference, close to the crossover of §2. The speed PI is the
+exception: it crosses over at about twice its $\omega_{bw}$ (§7). The bandwidth states how
 fast the loop should be, so it belongs to the controller, not to the motor. The same motor runs at any
 bandwidth inside the limits below.
 
@@ -420,8 +424,11 @@ $$
 K_p = \frac{2\,J\,\omega_{bw}}{K_t} = \frac{2 \times 7.06 \times 10^{-6} \times 100}{0.0384} = 0.037\ \text{A per rad/s}
 $$
 
-One speed quantum, 1.57 rad/s, moves $i_q^*$ by 58 mA, a torque step of 2.2 mN·m, 0.8 % of rated torque. The
-separation is $5000/100 = 50$, the inner loop costs 1.1° at the outer crossover and the delay 5.7°.
+One speed quantum, 1.57 rad/s, moves $i_q^*$ by 58 mA, a torque step of 2.2 mN·m, 0.8 % of rated torque.
+
+With the integral zero at $\omega_{bw}/4$, the open loop is $L(s) = 2\,\omega_{bw}\,(s + \omega_{bw}/4)/s^2$. It
+crosses over at $2.02\,\omega_{bw} = 202$ rad/s. The separation is $5000/202 = 25$. At this crossover the
+integral costs 7.1°, the inner loop 2.3° and the delay 11.5°. This leaves about 69° of margin.
 
 ---
 
