@@ -68,9 +68,9 @@ namespace foc
         {
             const auto measured = MeasuredPosition();
             if (!limits.IsOn())
-                return { measured, reference.position, RadiansPerSecond{ mechanicalSpeed }, !limits.Folds(), reference.velocity, profile.IsActive() };
+                return { measured, reference.position, RadiansPerSecond{ mechanicalSpeed }, !limits.Folds(), reference.velocity, profile.IsActive(), QuadratureCurrentLimit() };
 
-            return { measured, limits.Hold(reference.position), RadiansPerSecond{ mechanicalSpeed }, true, reference.velocity, profile.IsActive() };
+            return { measured, limits.Hold(reference.position), RadiansPerSecond{ mechanicalSpeed }, true, reference.velocity, profile.IsActive(), QuadratureCurrentLimit() };
         }
 
         Radians ErrorTo(Radians point, Radians measured) const;

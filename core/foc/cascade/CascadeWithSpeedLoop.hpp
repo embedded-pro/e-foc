@@ -74,6 +74,7 @@ namespace foc
         void ClearFrictionFeedForwardImpl();
         void SetZeroVectorSlopeSink(ZeroVectorSlopeSink& sink);
         void LimitCurrentImpl(Ampere limit);
+        Ampere QuadratureCurrentLimit() const;
         void TrackBusVoltageImpl(Volts measured);
 
     private:

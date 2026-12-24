@@ -157,6 +157,16 @@ TEST_F(TestLqrPositionController, a_large_error_saturates_at_the_current_envelop
     EXPECT_NEAR(Command(-3.0f, 0.0f), -maxCurrent, tolerance);
 }
 
+TEST_F(TestLqrPositionController, a_lowered_limit_clamps_the_command)
+{
+    constexpr float loweredLimit = 1.0f;
+    controller.Configure(ValidParameters());
+
+    const auto command = controller.Compute({ foc::Radians{ 0.0f }, foc::Radians{ 3.0f }, foc::RadiansPerSecond{ 0.0f }, false, foc::RadiansPerSecond{ 0.0f }, false, foc::Ampere{ loweredLimit } });
+
+    EXPECT_NEAR(command.value, loweredLimit, tolerance);
+}
+
 TEST_F(TestLqrPositionController, an_error_across_the_seam_drives_the_short_way_forward)
 {
     controller.Configure(ValidParameters());

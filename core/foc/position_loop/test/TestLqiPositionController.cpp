@@ -68,6 +68,11 @@ namespace
             return controller.Compute({ foc::Radians{ measured }, foc::Radians{ reference }, foc::RadiansPerSecond{ 0.0f }, true }).value;
         }
 
+        float LimitedCommand(float reference, float measured, float currentLimit)
+        {
+            return controller.Compute({ foc::Radians{ measured }, foc::Radians{ reference }, foc::RadiansPerSecond{ 0.0f }, false, foc::RadiansPerSecond{ 0.0f }, false, foc::Ampere{ currentLimit } }).value;
+        }
+
         float SettledPosition(float reference, float loadTorque)
         {
             float position = 0.0f;
@@ -171,6 +176,33 @@ TEST_F(TestLqiPositionController, sustained_saturation_does_not_wind_up_the_inte
         Command(3.0f, 0.0f);
 
     EXPECT_NEAR(Command(0.5f, 0.5f), 0.0f, tolerance);
+}
+
+TEST_F(TestLqiPositionController, saturation_at_a_lowered_limit_does_not_wind_up_the_integral_state)
+{
+    constexpr float loweredLimit = 1.0f;
+    controller.Configure(ValidParameters());
+
+    for (int sample = 0; sample != 200; ++sample)
+        EXPECT_NEAR(LimitedCommand(0.5f, 0.0f, loweredLimit), loweredLimit, tolerance);
+
+    EXPECT_NEAR(LimitedCommand(0.5f, 0.5f, loweredLimit), 0.0f, tolerance);
+}
+
+TEST_F(TestLqiPositionController, a_reversed_error_unwinds_the_integral_state_during_saturation)
+{
+    constexpr float loweredLimit = 0.5f;
+    constexpr float smallError = 0.001f;
+    controller.Configure(ValidParameters());
+
+    for (int sample = 0; sample != 5000; ++sample)
+        Command(smallError, 0.0f);
+    ASSERT_NEAR(LimitedCommand(-smallError, 0.0f, loweredLimit), loweredLimit, tolerance);
+
+    for (int sample = 0; sample != 10000; ++sample)
+        LimitedCommand(-smallError, 0.0f, loweredLimit);
+
+    EXPECT_NEAR(LimitedCommand(-smallError, 0.0f, loweredLimit), -loweredLimit, tolerance);
 }
 
 TEST_F(TestLqiPositionController, reset_clears_the_integral_state)

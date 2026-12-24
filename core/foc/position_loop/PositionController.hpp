@@ -5,6 +5,7 @@
 #include "core/foc/interfaces/MotorModel.hpp"
 #include "e-foc-protocol/foc/Units.hpp"
 #include <concepts>
+#include <limits>
 
 namespace foc
 {
@@ -17,6 +18,7 @@ namespace foc
         bool direct{ false };
         RadiansPerSecond referenceSpeed{ 0.0f };
         bool profiled{ false };
+        Ampere currentLimit{ std::numeric_limits<float>::max() };
     };
 
     struct PositionOutput
