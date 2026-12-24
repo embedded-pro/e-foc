@@ -33,7 +33,7 @@ TEST(TestBoardPerformance, the_current_laws_step_to_0_5_A_on_a_held_rotor)
 {
     static constexpr std::array<std::pair<foc::CurrentAlgorithm, StepRow>, 3> rows{ {
         { foc::CurrentAlgorithm::pid, { "board pid, rotor held", 0.5f, 10.0f, 1.5f, 10.0f, 2.0f, 8.0f, 0.015f } },
-        { foc::CurrentAlgorithm::deadbeat, { "board deadbeat, rotor held", 0.5f, 25.0f, 0.3f, 35.0f, 0.2f, 35.0f, 0.015f } },
+        { foc::CurrentAlgorithm::deadbeat, { "board deadbeat, rotor held", 0.5f, 30.0f, 0.3f, 35.0f, 0.2f, 27.0f, 0.015f } },
         { foc::CurrentAlgorithm::slidingMode, { "board sliding, rotor held", 0.5f, 25.0f, 0.4f, 40.0f, 0.2f, 20.0f, 0.015f } },
     } };
 

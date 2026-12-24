@@ -1134,12 +1134,12 @@ the same plant model:
   advance by one control period per step. The recorder is drained sixteen lines a millisecond, as
   the emulated platform drains it. A command waits a few milliseconds after completing, as a
   CAN round trip does. Thus an alignment ending and an enable starting never land on the same tick.
-- Steps, windows and metrics are those of the scenarios: the same response windows, the same
+- On the nominal plant, steps, windows and metrics are those of the scenarios: the same response windows, the same
   metric functions, the same limits.
 - The nominal plant is ideal: each duty acts at once, the bridge has no dead time, and the sensors have
   no noise or steps. Its limits therefore show the control law alone. Every law also steps on the
   bench motor with the board's duty delay, dead time and its compensation, current-sense chain, and
-  encoder counts. Those limits show what the board gives.
+  encoder counts. Those rows have limits of their own, which show what the board gives.
 
 Run against the scenarios they replace, the two agree to the printed precision. The speed step of
 the PID law rises in 8 ms and overshoots by 9.37 % in both. The hot winding's online resistance
