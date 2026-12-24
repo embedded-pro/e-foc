@@ -2,7 +2,6 @@
 #include "can-lite/core/CanProtocolDefinitions.hpp"
 #include "core/services/cli/StartupBanner.hpp"
 #include "generated/Version.h"
-#include "infra/event/EventDispatcherWithWeakPtr.hpp"
 
 namespace application
 {
@@ -56,7 +55,6 @@ namespace application
             {
                 return supervision.IsTargetReached();
             });
-        BroadcastFaults();
     }
 
     void Logic::StartCan()
@@ -92,6 +90,8 @@ namespace application
         controlMode->OnFaultEntered([this](state_machine::FaultCode code)
             {
                 RecordFault(code);
+                if (canServices)
+                    canServices->canBridge.BroadcastFault(code);
             });
         faultHistory->Start();
     }
@@ -102,17 +102,6 @@ namespace application
         canServices->canBridge.ObserveCommands([this]()
             {
                 supervision.CommandAccepted();
-            });
-    }
-
-    void Logic::BroadcastFaults()
-    {
-        platformFaultNotifier->RegisterSecondary([this](state_machine::FaultCode code)
-            {
-                infra::EventDispatcherWithWeakPtr::Instance().Schedule([this, code]()
-                    {
-                        canServices->canBridge.BroadcastFault(code);
-                    });
             });
     }
 
