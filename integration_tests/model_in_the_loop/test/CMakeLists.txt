@@ -12,6 +12,7 @@ target_sources(e_foc.model_in_the_loop_test PRIVATE
     TestControlPerformance.cpp
     TestControlRobustness.cpp
     TestCurrentStream.cpp
+    TestCurrentTuningLimits.cpp
     TestDisturbanceRejection.cpp
     TestIdentificationRobustness.cpp
     TestOnlineRecalibration.cpp
@@ -22,4 +23,5 @@ target_sources(e_foc.model_in_the_loop_test PRIVATE
     TestDriveLimits.cpp
     TestFrictionFeedForward.cpp
     TestSamplingSkew.cpp
+    TestTuningLimits.cpp
 )

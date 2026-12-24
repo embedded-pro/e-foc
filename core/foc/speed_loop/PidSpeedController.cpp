@@ -22,6 +22,13 @@ namespace foc
         speedPid.Reset();
     }
 
+    void PidSpeedController::TakeOver(const SpeedControlContext&, Ampere current)
+    {
+        Reset();
+        if (AreMechanicalParametersValid(parameters))
+            speedPid.SetPreviousOutput(current.Value() / parameters.maxCurrent.Value());
+    }
+
     foc::Ampere PidSpeedController::Compute(const SpeedControlContext& context)
     {
         speedPid.SetPoint(context.reference.Value());

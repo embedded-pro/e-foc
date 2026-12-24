@@ -2,9 +2,9 @@
 title: "FOC Position Control"
 type: design
 status: draft
-version: 0.6.1
+version: 0.6.2
 component: foc-position
-date: 2026-11-26
+date: 2026-12-24
 ---
 
 | Field     | Value                |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | FOC Position Control |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.6.1                |
+| Version   | 0.6.2                |
 | Component | foc-position         |
-| Date      | 2026-11-26           |
+| Date      | 2026-12-24           |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -116,7 +116,9 @@ command end it.
 ### Quick Stop
 
 A quick stop suspends the position law and runs the speed loop alone. The outer loop ramps the reference from the measured
-speed to zero at the quick-stop deceleration. This is exactly as in speed mode ([foc-speed.md](foc-speed.md), Quick Stop). The
+speed to zero at the quick-stop deceleration. This is exactly as in speed mode ([foc-speed.md](foc-speed.md), Quick Stop).
+Under a law that commands the current, the speed loop did not run before the stop. The speed law then starts from the
+current that already flows, so a loaded rotor gets no torque step. The
 drive keeps the position setpoint for the next Enable, which resumes the law from it. The travel limits do not act during the
 stop. The stop ends within a second and leaves the remaining speed to coast out.
 

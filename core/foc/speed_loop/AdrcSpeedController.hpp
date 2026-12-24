@@ -13,6 +13,7 @@ namespace foc
         bool Configure(const MechanicalModelParameters& motorParameters);
         bool SetTunings(const SpeedLoopTunings& tunings);
         void Reset();
+        void TakeOver(const SpeedControlContext& context, Ampere current);
 
         foc::Ampere Compute(const SpeedControlContext& context);
 
@@ -20,6 +21,8 @@ namespace foc
         using SpeedAdrc = robust_control::ActiveDisturbanceRejectionControl<float, 1>;
 
         static SpeedAdrc Inert();
+        bool IsDesignable() const;
+        float ObserverBandwidth() const;
         bool Construct();
 
         MechanicalModelParameters parameters{};

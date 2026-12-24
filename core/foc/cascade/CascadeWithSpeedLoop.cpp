@@ -53,9 +53,9 @@ namespace foc
         return speedLoop.Configure(parameters);
     }
 
-    void CascadeWithSpeedLoop::SetCurrentTuningsImpl(const CurrentLoopTunings& tunings)
+    SelectResult CascadeWithSpeedLoop::SetCurrentTuningsImpl(const CurrentLoopTunings& tunings)
     {
-        currentLoop.SetTunings(tunings);
+        return currentLoop.SetStableTunings(tunings);
     }
 
     SelectResult CascadeWithSpeedLoop::SetSpeedTuningsImpl(const SpeedLoopTunings& tunings)
@@ -213,6 +213,18 @@ namespace foc
         outer.speedReference = step > 0.0f ? std::clamp(0.0f, reference - step, reference + step) : 0.0f;
         RunSpeedLoop(mechanicalSpeed);
         return true;
+    }
+
+    bool CascadeWithSpeedLoop::IsQuickStopping() const
+    {
+        return quickStopping;
+    }
+
+    void CascadeWithSpeedLoop::TakeOverDirectCurrent(float mechanicalSpeed)
+    {
+        const RadiansPerSecond speed{ mechanicalSpeed };
+        const float flowing = outer.speedLoopOutput + outer.feedForwardCurrent;
+        speedLoop.TakeOver(SpeedControlContext{ speed, speed }, Ampere{ flowing - feedForward.friction.CurrentFor(mechanicalSpeed) });
     }
 
     void CascadeWithSpeedLoop::SetDirectCurrentReference(float current, float referenceAcceleration)

@@ -16,6 +16,7 @@ namespace foc
 
     bool AreMechanicalParametersValid(const MechanicalModelParameters& parameters);
     float OuterSamplePeriod(hal::Hertz samplingFrequency);
+    bool IsWithinSampleRate(float bandwidth, hal::Hertz samplingFrequency, float limitPerSample);
     float PlantInputGain(const MechanicalModelParameters& parameters);
     float NormalizedEffortWeight(float bandwidth, hal::Hertz samplingFrequency);
 

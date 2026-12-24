@@ -30,7 +30,7 @@ namespace foc
 
         bool ConfigureImpl(const MotorModelParameters& parameters);
         bool ConfigureMechanicsImpl(MechanicalModelParameters& parameters);
-        void SetCurrentTuningsImpl(const CurrentLoopTunings& tunings);
+        SelectResult SetCurrentTuningsImpl(const CurrentLoopTunings& tunings);
         SelectResult SetSpeedTuningsImpl(const SpeedLoopTunings& tunings);
         SelectResult SelectCurrentAlgorithmImpl(CurrentAlgorithm algorithm);
         SelectResult SelectSpeedAlgorithmImpl(SpeedAlgorithm algorithm);
@@ -49,6 +49,8 @@ namespace foc
         void RunSpeedLoop(float mechanicalSpeed, float referenceAcceleration = 0.0f);
         void BeginQuickStop(RadiansPerSecondSquared deceleration);
         bool RunQuickStop(float mechanicalSpeed);
+        void TakeOverDirectCurrent(float mechanicalSpeed);
+        bool IsQuickStopping() const;
 
         void SetDirectCurrentReference(float current, float referenceAcceleration = 0.0f);
         float MeasureMechanicalSpeed();

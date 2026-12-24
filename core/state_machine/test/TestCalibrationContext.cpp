@@ -240,6 +240,7 @@ TEST_F(CalibrationContextTest, apply_bounds_the_automatic_current_bandwidth_with
     EXPECT_CALL(foc, SetCurrentTunings(_)).WillOnce(Invoke([](const foc::CurrentLoopTunings& tunings)
         {
             EXPECT_NEAR(tunings.bandwidth, 0.08f / (1.094e-3f * 0.030f), 1.0f);
+            return foc::SelectResult::ok;
         }));
 
     context.Apply(foc, foc);

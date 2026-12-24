@@ -29,7 +29,7 @@ namespace foc
 
         bool Configure(const MotorModelParameters& parameters) override;
         void SetPoint(IdAndIqPoint setPoint) override;
-        void SetCurrentTunings(const CurrentLoopTunings& tunings) override;
+        SelectResult SetCurrentTunings(const CurrentLoopTunings& tunings) override;
         SelectResult SelectCurrentAlgorithm(CurrentAlgorithm algorithm) override;
         CurrentAlgorithm ActiveCurrentAlgorithm() const override;
         void Enable() override;

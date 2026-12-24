@@ -226,7 +226,8 @@ namespace can
             return HeldRecalibrationReading(parameter);
 
         const auto estimates = controlMode.Drive().ActiveStateMachine().CurrentOnlineEstimates();
-        if (!estimates.has_value())
+        const bool electrical = parameter == FocParameter::estimatedResistance || parameter == FocParameter::estimatedInductance;
+        if (!estimates.has_value() || !(electrical ? estimates->electricalSettled : estimates->mechanicalSettled))
             return FocParameterValue{ 0.0f, false };
 
         switch (parameter)

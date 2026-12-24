@@ -17,7 +17,7 @@ namespace foc
     {
     public:
         bool Configure(const MotorModelParameters& parameters) override;
-        void SetCurrentTunings(const CurrentLoopTunings& tunings) override;
+        SelectResult SetCurrentTunings(const CurrentLoopTunings& tunings) override;
         SelectResult SetSpeedTunings(const SpeedLoopTunings& tunings) override;
         SelectResult SelectCurrentAlgorithm(CurrentAlgorithm algorithm) override;
         CurrentAlgorithm ActiveCurrentAlgorithm() const override;

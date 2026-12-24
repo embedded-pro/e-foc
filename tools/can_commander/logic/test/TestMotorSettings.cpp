@@ -326,6 +326,14 @@ TEST_F(TestMotorSettings, lowering_the_sliding_mode_pair_writes_the_switching_ga
     EXPECT_EQ((std::vector<FocParameter>{ FocParameter::currentSwitchingGain, FocParameter::currentBoundaryLayer }), ParametersOf(PlanLoop(edits)));
 }
 
+TEST_F(TestMotorSettings, lowering_the_pair_to_a_layer_above_the_gain_in_force_still_writes_the_gain_first)
+{
+    auto edits = SlidingModeEdits(0.3f, 0.9f);
+    edits.settings = { SettingChange::Parameter(FocParameter::currentSwitchingGain, 0.2f), SettingChange::Parameter(FocParameter::currentBoundaryLayer, 0.4f) };
+
+    EXPECT_EQ((std::vector<FocParameter>{ FocParameter::currentSwitchingGain, FocParameter::currentBoundaryLayer }), ParametersOf(PlanLoop(edits)));
+}
+
 TEST_F(TestMotorSettings, a_switching_gain_at_the_boundary_layer_is_refused_before_anything_is_sent)
 {
     auto edits = SlidingModeEdits(0.2f, 0.5f);

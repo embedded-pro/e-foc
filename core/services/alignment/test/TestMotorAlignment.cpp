@@ -1062,6 +1062,15 @@ namespace
                 driverMock.TriggerPhaseCurrentsCallback(currents);
         }
 
+        void SwingingSamples(std::size_t count, foc::PhaseCurrents currents)
+        {
+            for (std::size_t sample = 0; sample != count; ++sample)
+            {
+                position = start + (sample % 2 == 0 ? 0.05f : -0.05f);
+                driverMock.TriggerPhaseCurrentsCallback(currents);
+            }
+        }
+
         void SettleFirstHold()
         {
             Samples(config.settledCount + 1, start);
@@ -1155,6 +1164,39 @@ TEST_F(MotorAlignmentFollowTest, AMissingPhaseIsReportedBeforeTheEncoder)
 
     EXPECT_FALSE(Finish().has_value());
     EXPECT_EQ(services::MotorAlignment::Failure::phaseMissing, alignment->LastFailure());
+}
+
+TEST_F(MotorAlignmentFollowTest, AnOpenPhaseThatLeavesTheRotorSwingingIsAMissingPhase)
+{
+    config.maxSamples = 20;
+    Start(false);
+    SwingingSamples(config.maxSamples, { foc::Ampere{ 0.0f }, foc::Ampere{ 2.08f }, foc::Ampere{ -2.08f } });
+    SwingingSamples(config.followDwell + config.settledCount, { foc::Ampere{ 0.0f }, foc::Ampere{ 0.0f }, foc::Ampere{ 0.0f } });
+
+    EXPECT_FALSE(Finish().has_value());
+    EXPECT_EQ(services::MotorAlignment::Failure::phaseMissing, alignment->LastFailure());
+}
+
+TEST_F(MotorAlignmentFollowTest, AnOpenPhaseThatLeavesTheRotorSwingingInTheSecondHoldIsAMissingPhase)
+{
+    config.maxSamples = 20;
+    Start(false);
+    SettleFirstHold();
+    SwingingSamples(config.maxSamples, { foc::Ampere{ 1.8f }, foc::Ampere{ -1.8f }, foc::Ampere{ 0.0f } });
+
+    EXPECT_FALSE(Finish().has_value());
+    EXPECT_EQ(services::MotorAlignment::Failure::phaseMissing, alignment->LastFailure());
+}
+
+TEST_F(MotorAlignmentFollowTest, ARotorThatNeverSettlesWithEveryPhaseConnectedFailsWithoutAReason)
+{
+    config.maxSamples = 20;
+    Start(false);
+    SwingingSamples(config.maxSamples, { foc::Ampere{ 0.0f }, foc::Ampere{ 2.08f }, foc::Ampere{ -2.08f } });
+    SwingingSamples(config.followDwell + config.settledCount, { foc::Ampere{ 2.4f }, foc::Ampere{ -1.2f }, foc::Ampere{ -1.2f } });
+
+    EXPECT_FALSE(Finish().has_value());
+    EXPECT_EQ(services::MotorAlignment::Failure::none, alignment->LastFailure());
 }
 
 TEST_F(MotorAlignmentFollowTest, ARotorThatStartsToTurnWithinTheDwellIsNotTakenForSettled)
