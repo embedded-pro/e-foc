@@ -2,9 +2,9 @@
 title: "Mechanical Parameters Identification — Friction and Inertia"
 type: theory
 status: approved
-version: 1.0.1
+version: 1.0.2
 component: "service-mechanical-ident"
-date: 2026-11-08
+date: 2026-12-24
 ---
 
 | Field     | Value                                                       |
@@ -12,9 +12,9 @@ date: 2026-11-08
 | Title     | Mechanical Parameters Identification — Friction and Inertia |
 | Type      | theory                                                      |
 | Status    | approved                                                    |
-| Version   | 1.0.1                                                       |
+| Version   | 1.0.2                                                       |
 | Component | service-mechanical-ident                                    |
-| Date      | 2026-11-08                                                  |
+| Date      | 2026-12-24                                                  |
 
 ## Overview
 
@@ -138,11 +138,11 @@ N_{eff} = \frac{1}{1 - \lambda}
 $$
 
 With $\lambda = 0.9995$ — the value `RealTimeFrictionAndInertiaEstimator::defaultForgettingFactor`
-carries — $N_{eff} = 2000$ samples, two seconds at the 1 kHz outer-loop rate. The memory has to span
+carries — $N_{eff} = 2000$ observations, 8 s at the shortest observation window of 4 ms. The memory has to span
 more than one level of the excitation. Within a single plateau, the intercept and the speed column
-are collinear. So a memory shorter than a plateau (the 200 ms that $\lambda = 0.995$ gave against a
-250 ms dwell) can never separate $B$ from $\tau_0$. With such a memory, the online friction estimate
-wandered around zero.
+are collinear. So a memory shorter than a plateau (the 200 ms that $\lambda = 0.995$ gave with one
+observation per millisecond, against a 250 ms dwell) can never separate $B$ from $\tau_0$. With such a memory,
+the online friction estimate wandered around zero.
 
 A forgetting factor also inflates the covariance in any direction the regressor does not excite, by
 $\lambda^{-1}$ per update. A plateau still informs $B$ and $\tau_0$ but not $J$. So the online
@@ -382,8 +382,8 @@ $N_{eff}$ samples.
 - **Assumes**: Motor torque constant $K_T$ is known a priori (from electrical identification).
 - **Assumes**: The mechanical system is linear in $J$, $B$, $\tau_0$ — nonlinear effects (e.g.
   position-dependent cogging, Stribeck friction) are not modelled.
-- **Does not handle**: Rapidly varying $J$ (e.g. moving load). The $N_{eff} = 200$ sample window
-  means changes faster than 200 ms update time are tracked with lag.
+- **Does not handle**: Rapidly varying $J$ (e.g. moving load). The estimate follows a change over the
+  $N_{eff} = 2000$ observations of its window, 8 s or more.
 - **Does not handle**: Identification in the presence of external vibration or impact loads.
 
 ## References
