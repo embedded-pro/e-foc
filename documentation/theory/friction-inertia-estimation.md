@@ -2,9 +2,9 @@
 title: "Mechanical Parameters Identification — Friction and Inertia"
 type: theory
 status: approved
-version: 1.0.1
+version: 1.0.2
 component: "service-mechanical-ident"
-date: 2026-11-08
+date: 2026-12-24
 ---
 
 | Field     | Value                                                       |
@@ -12,9 +12,9 @@ date: 2026-11-08
 | Title     | Mechanical Parameters Identification — Friction and Inertia |
 | Type      | theory                                                      |
 | Status    | approved                                                    |
-| Version   | 1.0.1                                                       |
+| Version   | 1.0.2                                                       |
 | Component | service-mechanical-ident                                    |
-| Date      | 2026-11-08                                                  |
+| Date      | 2026-12-24                                                  |
 
 ## Overview
 
@@ -244,15 +244,16 @@ The offline identification has converged to reliable estimates when:
 
    This indicates the model fits the data well (low residual error).
 
-2. **Gain trace is small**: $\mathrm{tr}(\mathbf{K}[n]) < \epsilon_K$
+2. **Covariance trace is small**: $\mathrm{tr}(\mathbf{P}[n]) < \epsilon_P$
 
    This indicates the covariance has collapsed (the estimator is no longer updating significantly),
    i.e. the estimate has stabilised.
 
-The two thresholds in use: $\epsilon_e = 10^{-4}$ and $\epsilon_K = 10^{-2}$.
+The two thresholds in use: $\epsilon_e = 10^{-4}$ and $\epsilon_P = 20\,(1 - \lambda)$, which is
+$10^{-2}$ at $\lambda = 0.9995$.
 
-The gain trace criterion is a proxy for $\mathrm{tr}(\mathbf{P}[n])$ shrinking, which proves that
-$\hat{\mathbf{\theta}}[n]$ has converged to a minimum-variance estimate given the data.
+A small $\mathrm{tr}(\mathbf{P}[n])$ says that the data constrained every parameter. It does not say that the
+model is right; the innovation tests that.
 
 Both procedures also require the observations to have included enough accelerating samples, which
 identifies $J$. They also require the observations to span more than one speed (a quarter of the fastest
@@ -309,7 +310,7 @@ graph TD
 
     COV --> CONV{Convergence\ncheck}
     UPD --> CONV
-    CONV -->|tr K < ε_K\nAND &#124;e&#124; < ε_e| DONE[Converged]
+    CONV -->|tr P < ε_P\nAND &#124;e&#124; < ε_e| DONE[Converged]
 ```
 
 ### Effective Memory Window (Forgetting Factor)
@@ -331,7 +332,7 @@ graph TD
 | Forgetting factor (online)     | $\lambda = 0.9995$                                                                    |
 | Effective window (online)      | $N_{eff} = 1/(1-\lambda) = 2000$ observations (8 s at 4 ms observation windows)       |
 | Convergence check $\epsilon_e$ | $10^{-4}$ (innovation threshold)                                                      |
-| Convergence check $\epsilon_K$ | $10^{-2}$ (gain trace threshold)                                                      |
+| Convergence check $\epsilon_P$ | $10^{-2}$ (covariance trace threshold)                                                |
 | RLS per-step cost              | $O(n^2) = O(9)$ — 9 multiply-add ops for $n=3$                                        |
 | Numerical stability            | $\mathbf{P}$ can become indefinite; use regularisation if $\lambda < 1$ for long runs |
 | Initialisation                 | $\mathbf{P}_0 = \alpha_0 \mathbf{I}$, $\hat{\mathbf{\theta}}_0 = \mathbf{0}$          |
