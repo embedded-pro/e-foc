@@ -2,7 +2,7 @@
 title: "Runtime Controller Selection"
 type: design
 status: accepted
-version: 0.6.2
+version: 0.6.3
 component: "controller-selection"
 date: 2026-12-24
 ---
@@ -12,7 +12,7 @@ date: 2026-12-24
 | Title     | Runtime Controller Selection |
 | Type      | design                       |
 | Status    | accepted                     |
-| Version   | 0.6.2                        |
+| Version   | 0.6.3                        |
 | Component | controller-selection         |
 | Date      | 2026-12-24                   |
 
@@ -316,8 +316,8 @@ Parameters come from four distinct sources with different availability windows:
 $\psi_f$ is the only datasheet value not directly observable by the RLS estimators. If unavailable from
 the datasheet, it can be derived from the rated torque constant: $\psi_f = K_{t,rated} \cdot 2/(3p)$.
 
-$V_{dc}$ is measured once at boot and used for gain normalisation from then on; the gains do not track
-later bus changes.
+$V_{dc}$ is measured at boot and normalises the gains from then on. The gains do not follow later bus changes; the
+cascade scales its output to the measured bus instead ([foc-torque.md](foc-torque.md), Bus Voltage Tracking).
 
 #### Per-Algorithm Parameter Requirements
 
@@ -574,7 +574,7 @@ Ready with the previously selected algorithms active, ready to enable.
 | Motor model             | $L_s$                   | Henry (float)           | > 0                                              | From electrical RLS                                              |
 | Motor model             | $\psi_f$                | Weber (float)           | > 0                                              | From alignment calibration                                       |
 | Motor model             | pole pairs              | 8-bit unsigned          | ≥ 1                                              | Motor constant                                                   |
-| Motor model             | $V_{dc}$                | Volt (float)            | > 0                                              | Measured once at boot                                            |
+| Motor model             | $V_{dc}$                | Volt (float)            | > 0                                              | Measured at boot                                                 |
 | Motor model             | current-loop rate       | Hertz (32-bit unsigned) | > 0                                              | $1/T_s^i$; required to discretize the plant for Deadbeat and SMC |
 | Motor model             | $J$                     | kg·m² (float)           | > 0                                              | From mechanical RLS                                              |
 | Motor model             | $B_f$                   | N·m·s/rad (float)       | ≥ 0                                              | From mechanical RLS                                              |

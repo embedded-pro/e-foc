@@ -2,9 +2,9 @@
 title: "The Sensing Chain — Shunts, Amplifiers, ADC and Encoder"
 type: theory
 status: draft
-version: 0.1.3
+version: 0.1.4
 component: "sensing-chain"
-date: 2026-11-05
+date: 2026-12-24
 ---
 
 | Field     | Value                                                   |
@@ -12,9 +12,9 @@ date: 2026-11-05
 | Title     | The Sensing Chain — Shunts, Amplifiers, ADC and Encoder |
 | Type      | theory                                                  |
 | Status    | draft                                                   |
-| Version   | 0.1.3                                                   |
+| Version   | 0.1.4                                                   |
 | Component | sensing-chain                                           |
-| Date      | 2026-11-05                                              |
+| Date      | 2026-12-24                                              |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -31,7 +31,7 @@ the physical quantity to the number the controller uses, and lists what each sta
 - **phase current**: shunt → amplifier (gain, **offset**, **drift**, bandwidth) → anti-alias filter → ADC
   (timing, quantisation, noise) → conversion and offset calibration;
 - **rotor angle**: quadrature encoder → counter → angle, with its quantisation, wiring and plausibility check;
-- **bus voltage**: divider → ADC, read once at boot.
+- **bus voltage**: divider → ADC, read at boot and then every 10 ms.
 
 The chapter ends with an error budget: which errors e-foc calibrates out, which it lives with, and which it does
 not yet measure.
@@ -240,10 +240,11 @@ Sources: `core/supervision/EncoderPlausibilityMonitor.hpp`, `documentation/desig
 A divider of 21.25 feeds the bus into the ADC: a 70 V full scale, 17 mV per LSB. The ADC reads it through a long
 sample-and-hold with eightfold oversampling.
 
-*e-foc today:* the control reads it once, at boot, and uses that value
-for the modulator's normalisation and the identification. The same pin is converted twice per PWM period, but only for
-the over- and under-voltage comparators ([power stage](power-stage.md) §7). The consequences of a bus that moves
-afterwards are in [disturbances and noise](disturbances-and-noise.md) §3.
+*e-foc today:* the reading at boot normalises the gains. While the drive runs, the bus is read every 10 ms and the
+modulator follows the filtered value ([bus-voltage service](../design/service-bus-voltage.md)). The same pin is
+converted twice per PWM period, but only for the over- and under-voltage comparators
+([power stage](power-stage.md) §7). [Disturbances and noise](disturbances-and-noise.md) §3 gives the consequences of
+a bus that moves.
 
 There is no temperature sensor on the TI platform, and the firmware never raises an over-temperature fault. The
 drift of $R_s$ is tracked by the online estimator; nothing tracks the board's or the magnets' temperature.
@@ -305,7 +306,7 @@ graph LR
 | Readable duty               | 70 % (measured); 79 % before settling (derived)                                     |
 | Offset calibration          | Two agreeing windows of 2000 samples, 220 ms (330 ms with a third); residual < 1 mA |
 | Encoder                     | 4000 counts; 0.36° electrical                                                       |
-| Bus measurement             | 17 mV per LSB, read at boot                                                         |
+| Bus measurement             | 17 mV per LSB, read at boot and every 10 ms                                         |
 
 ---
 
