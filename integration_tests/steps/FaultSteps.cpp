@@ -44,6 +44,21 @@ namespace
             return can::FocFaultCode::positionLimit;
         return std::nullopt;
     }
+
+    // Longer than the 250 ms the board's protection condition must stay clear before a clear is accepted
+    constexpr auto kClearWindow = std::chrono::seconds{ 3 };
+
+    bool ClearFault(Fixture& fixture)
+    {
+        const auto deadline = std::chrono::steady_clock::now() + kClearWindow;
+        while (std::chrono::steady_clock::now() < deadline)
+        {
+            if (fixture.SendCanCommand(can::focMotorCategoryId, can::focClearFaultId, {}, std::chrono::milliseconds{ 500 }))
+                return true;
+            std::this_thread::sleep_for(std::chrono::milliseconds{ 100 });
+        }
+        return false;
+    }
 }
 
 THEN(R"(the state machine shall report a(n) {word} fault)", (std::string fault))
@@ -102,6 +117,18 @@ THEN(R"(the motor start shall be refused as a failed calibration)")
     ASSERT_TRUE(error.has_value() && error->size() == 2) << "The target sent no category error";
     EXPECT_EQ((*error)[0], can::focStartId);
     EXPECT_EQ((*error)[1], static_cast<uint8_t>(can::FocMotorCategoryError::calibrationFailed));
+}
+
+WHEN(R"(the fault is cleared)")
+{
+    ASSERT_TRUE(ClearFault(context.Get<Fixture>())) << "The drive refused to clear the fault";
+}
+
+THEN(R"(the drive shall refuse to clear the fault)")
+{
+    auto& fixture = context.Get<Fixture>();
+    EXPECT_FALSE(ClearFault(fixture)) << "The drive cleared the fault";
+    EXPECT_TRUE(fixture.WaitForMotorState(can::FocMotorState::fault, std::chrono::seconds{ 2 })) << "The drive left the fault state";
 }
 
 WHEN(R"(the motor start command is issued)")

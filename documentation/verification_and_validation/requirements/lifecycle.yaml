@@ -21,7 +21,7 @@
 - id: REQ-LCY-003
   title: A fault stops the drive at once and is cleared only once its cause is gone
   status: verified
-  verification: sil
+  verification: [sil, unit]
   shall: >
     On a fault the drive shall stop driving the motor within the context that detected it, abort
     any calibration in progress and enter Fault, also when the fault arrives while the drive is
