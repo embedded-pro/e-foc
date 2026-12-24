@@ -4,10 +4,11 @@
 #include <chrono>
 #include <cstdio>
 #include <gtest/gtest.h>
+#include <string>
 
 namespace
 {
-    mil::Scenario DelayedScenario(const char* plant, state_machine::ControlMode mode)
+    mil::Scenario DelayedScenario(const std::string& plant, state_machine::ControlMode mode)
     {
         auto scenario = mil::Scenario{}.Plant(plant).Calibrated().BootsIn(mode);
         scenario.plant.dutyDelayPeriods = 1;
@@ -38,7 +39,7 @@ namespace
 
 TEST(TestTuningLimits, no_stored_speed_bandwidth_makes_the_speed_loop_oscillate)
 {
-    for (const auto* plant : { "teknic", "anaheim" })
+    for (const auto& plant : { std::string{ "teknic" }, std::string{ "anaheim" } })
         for (const auto algorithm : { foc::SpeedAlgorithm::pid, foc::SpeedAlgorithm::lqi, foc::SpeedAlgorithm::adrc, foc::SpeedAlgorithm::twoDof })
             for (const auto bandwidth : { 499.0f, 999.0f, foc::CommandLimits::maxSpeedBandwidth })
             {
@@ -51,14 +52,14 @@ TEST(TestTuningLimits, no_stored_speed_bandwidth_makes_the_speed_loop_oscillate)
                 ASSERT_TRUE(mil.SetSpeed(10.0f));
 
                 const auto swing = SpeedSwingAfterSettling(mil);
-                std::fprintf(stderr, "[METRIC] mil tuning speed plant=%s law=%d bandwidth=%.0f swing=%.3f\n", plant, static_cast<int>(algorithm), bandwidth, swing);
+                std::fprintf(stderr, "[METRIC] mil tuning speed plant=%s law=%d bandwidth=%.0f swing=%.3f\n", plant.c_str(), static_cast<int>(algorithm), bandwidth, swing);
                 EXPECT_LT(swing, 1.0f);
             }
 }
 
 TEST(TestTuningLimits, no_stored_position_bandwidth_makes_the_position_loop_oscillate)
 {
-    for (const auto* plant : { "teknic", "anaheim" })
+    for (const auto& plant : { std::string{ "teknic" }, std::string{ "anaheim" } })
         for (const auto algorithm : { foc::PositionAlgorithm::pid, foc::PositionAlgorithm::cascadeP, foc::PositionAlgorithm::lqr, foc::PositionAlgorithm::lqi, foc::PositionAlgorithm::twoDof })
             for (const auto bandwidth : { 199.0f, 300.0f, foc::CommandLimits::maxPositionBandwidth })
             {
@@ -71,7 +72,7 @@ TEST(TestTuningLimits, no_stored_position_bandwidth_makes_the_position_loop_osci
                 ASSERT_TRUE(mil.SetPosition(0.5f));
 
                 const auto swing = SpeedSwingAfterSettling(mil);
-                std::fprintf(stderr, "[METRIC] mil tuning position plant=%s law=%d bandwidth=%.0f swing=%.3f\n", plant, static_cast<int>(algorithm), bandwidth, swing);
+                std::fprintf(stderr, "[METRIC] mil tuning position plant=%s law=%d bandwidth=%.0f swing=%.3f\n", plant.c_str(), static_cast<int>(algorithm), bandwidth, swing);
                 EXPECT_LT(swing, 1.0f);
             }
 }
