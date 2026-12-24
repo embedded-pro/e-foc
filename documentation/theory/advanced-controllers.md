@@ -2,9 +2,9 @@
 title: "FOC Controllers — Map and Trade-offs"
 type: theory
 status: draft
-version: 0.4.3
+version: 0.4.4
 component: "foc-controllers"
-date: 2026-11-08
+date: 2026-12-24
 ---
 
 | Field     | Value                                |
@@ -161,12 +161,12 @@ Summary comparison across all loops — see each per-algorithm chapter for full 
 
 **Position loop** — 1 kHz handler:
 
-| ID | Algorithm    | Ops/cycle | Steady-state error | Requires RLS | Relies on                       | When the model is wrong                        | Noise sensitivity                                           | Best for                            |
-|----|--------------|-----------|--------------------|--------------|---------------------------------|------------------------------------------------|-------------------------------------------------------------|-------------------------------------|
-| —  | P (baseline) | 2 MACs    | Zero at rest       | No           | Speed loop ≥ 5 × bandwidth      | —                                              | Encoder angle                                               | Point-to-point holding              |
-| P1 | LQR / LQI    | 4 MACs    | Zero (LQI)         | Yes (J, Bf)  | $J$, $B_f$, $K_t$               | Optimality lost; current-loop delay unmodelled | Angle and its derivative                                    | Principled $\theta$/$\omega$ trade  |
-| P2 | Cascade P    | 2 MACs    | Speed-loop dep.    | No           | $K_v \le \omega_{speed}/5$      | —                                              | Encoder angle; velocity feedforward needs a clean reference | Industrial servo; moving references |
-| P3 | Two-DOF      | ~8 MACs   | Configurable       | No           | Pre-filter faster than the loop | —                                              | As P2                                                       | Tracking and stiffness tuned apart  |
+| ID | Algorithm     | Ops/cycle | Steady-state error | Requires RLS | Relies on                       | When the model is wrong                        | Noise sensitivity                                           | Best for                            |
+|----|---------------|-----------|--------------------|--------------|---------------------------------|------------------------------------------------|-------------------------------------------------------------|-------------------------------------|
+| —  | PI (baseline) | 5 MACs    | Zero at rest       | No           | Speed loop ≥ 5 × bandwidth      | —                                              | Encoder angle                                               | Point-to-point holding              |
+| P1 | LQR / LQI     | 4 MACs    | Zero (LQI)         | Yes (J, Bf)  | $J$, $B_f$, $K_t$               | Optimality lost; current-loop delay unmodelled | Angle and its derivative                                    | Principled $\theta$/$\omega$ trade  |
+| P2 | Cascade P     | 2 MACs    | Speed-loop dep.    | No           | $K_v \le \omega_{speed}/5$      | —                                              | Encoder angle; velocity feedforward needs a clean reference | Industrial servo; moving references |
+| P3 | Two-DOF       | ~8 MACs   | Configurable       | No           | Pre-filter faster than the loop | —                                              | As P2                                                       | Tracking and stiffness tuned apart  |
 
 ---
 
@@ -215,7 +215,7 @@ controller tuned against a current loop that later changes is tuned against the 
 | Speed    | S1 | LQI                         | [speed-loop-lqi.md](speed-loop-lqi.md)                         |
 | Speed    | S2 | ADRC                        | [speed-loop-adrc.md](speed-loop-adrc.md)                       |
 | Speed    | S3 | Two-DOF                     | [speed-loop-two-dof.md](speed-loop-two-dof.md)                 |
-| Position | —  | P (baseline)                | [position-loop-pid.md](position-loop-pid.md)                   |
+| Position | —  | PI (baseline)               | [position-loop-pid.md](position-loop-pid.md)                   |
 | Position | P1 | LQR / LQI                   | [position-loop-lqr-lqi.md](position-loop-lqr-lqi.md)           |
 | Position | P2 | Cascade P→PI                | [position-loop-cascade-p.md](position-loop-cascade-p.md)       |
 | Position | P3 | Two-DOF                     | [position-loop-two-dof.md](position-loop-two-dof.md)           |

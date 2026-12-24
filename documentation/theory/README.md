@@ -38,7 +38,7 @@ which lists the same chapters; keep the two in step.
 | [Speed Loop — LQI (S1)](speed-loop-lqi.md)                                  | DARE-optimal gains from J, Bf; systematic tuning            |
 | [Speed Loop — ADRC (S2)](speed-loop-adrc.md)                                | Extended State Observer; explicit disturbance cancellation  |
 | [Speed Loop — Two-DOF (S3)](speed-loop-two-dof.md)                          | Decoupled tracking and stiffness via reference pre-filter   |
-| [Position Loop — P (baseline)](position-loop-pid.md)                        | Pure-P controller; bandwidth = Kp; angle-error wrapping     |
+| [Position Loop — PI (baseline)](position-loop-pid.md)                       | PI in velocity form; bandwidth = Kp; angle-error wrapping   |
 | [Position Loop — LQR/LQI (P1)](position-loop-lqr-lqi.md)                    | DARE-optimal simultaneous θ, ω regulation                   |
 | [Position Loop — Cascade P (P2)](position-loop-cascade-p.md)                | Industry-standard Kv architecture; velocity feedforward     |
 | [Position Loop — Two-DOF (P3)](position-loop-two-dof.md)                    | Decoupled tracking and stiffness; angle-wrapping pre-filter |
