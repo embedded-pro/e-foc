@@ -2,9 +2,9 @@
 title: "Electrical Parameters Identification — Resistance and Inductance"
 type: theory
 status: approved
-version: 2.2.1
+version: 2.2.2
 component: "service-electrical-ident"
-date: 2026-10-23
+date: 2026-12-24
 ---
 
 | Field     | Value                                          |
@@ -12,9 +12,9 @@ date: 2026-10-23
 | Title     | Electrical Parameters Identification — R and L |
 | Type      | theory                                         |
 | Status    | approved                                       |
-| Version   | 2.2.1                                          |
+| Version   | 2.2.2                                          |
 | Component | service-electrical-ident                       |
-| Date      | 2026-10-23                                     |
+| Date      | 2026-12-24                                     |
 
 ## Overview
 
@@ -159,7 +159,7 @@ I_{Goertzel} = \sum_{n=0}^{N-1} i[n]\,e^{-j\omega n T_s}
 $$
 
 For a sinusoidal current $i[n] = I_0 \sin(\omega n T_s + \phi)$, this gives
-$I_{Goertzel} = -j(N/2)\,I_0\,e^{-j\phi}$.
+$I_{Goertzel} = -j(N/2)\,I_0\,e^{+j\phi}$.
 
 The voltage phasor at the same bin is $V_{Goertzel} = -j(N/2)\,V_{inj}$ (for a sine input). The
 terminal impedance is then:
