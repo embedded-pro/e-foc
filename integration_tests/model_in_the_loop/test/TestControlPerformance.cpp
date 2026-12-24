@@ -11,6 +11,13 @@ namespace
     using mil::speedLoop;
     using mil::StepRow;
 
+    mil::Scenario WithRotorHeld(mil::Scenario scenario)
+    {
+        scenario.plant.shaftTurnRadians = 0.0001f;
+        scenario.plant.shaftTurnMs = 1;
+        return scenario;
+    }
+
     class TestControlPerformance
         : public ::testing::Test
     {
@@ -95,11 +102,7 @@ TEST_F(TestControlPerformance, every_position_law_follows_a_setpoint_change_whil
 
 TEST_F(TestControlPerformance, the_pid_current_law_steps_to_0_5_A_on_a_held_rotor)
 {
-    auto scenario = mil::Scenario{}.CurrentLoop(foc::CurrentAlgorithm::pid);
-    scenario.plant.shaftTurnRadians = 0.0001f;
-    scenario.plant.shaftTurnMs = 1;
-
-    mil::StepFromRest(scenario, currentLoop, { "pid, rotor held", 0.5f, 10.0f, 2.5f, 5.0f, 2.5f, 1.0f, 0.01f });
+    mil::StepFromRest(WithRotorHeld(mil::Scenario{}.CurrentLoop(foc::CurrentAlgorithm::pid)), currentLoop, { "pid, rotor held", 0.5f, 10.0f, 2.5f, 5.0f, 2.5f, 1.0f, 0.01f });
 }
 
 TEST_F(TestControlPerformance, every_other_current_law_steps_from_rest_to_0_5_A)
@@ -140,8 +143,8 @@ TEST_F(TestControlPerformance, the_deadbeat_current_law_holds_0_A_at_speed_when_
     mil::ExpectNoDroppedSamples(mil);
 }
 
-TEST_F(TestControlPerformance, the_pid_current_law_follows_a_setpoint_change_while_running)
+TEST_F(TestControlPerformance, the_pid_current_law_follows_a_setpoint_change_on_a_held_rotor)
 {
-    StepWhileRunning(mil::Scenario{}.CurrentLoop(foc::CurrentAlgorithm::pid), currentLoop, 5000, 10000, 15.0f, 60.0f,
-        { "pid to -0.5", -0.5f, 40.0f, 12.0f, 30.0f, 6.0f, 65.0f, 0.2f });
+    StepWhileRunning(WithRotorHeld(mil::Scenario{}.CurrentLoop(foc::CurrentAlgorithm::pid)), currentLoop, 5000, 10000, 15.0f, 60.0f,
+        { "pid to -0.5, rotor held", -0.5f, 10.0f, 3.5f, 5.0f, 2.5f, 1.0f, 0.01f });
 }

@@ -48,13 +48,11 @@ Feature: FOC Control Performance
   the capture after the setpoint has to stretch with it; the resolution left is
   a fifth of a millisecond, against a transient that rises in under two.
 
-  That row is a PI row, and it carries a standing error: half a second of torque
-  leaves the rotor turning, and holding a reversed current against the back-EMF it generates is
-  a ramp a PI without feedforward can only follow with an offset, here about a
-  fifth of the setpoint. Its limits were pinned while the duty still reached the
-  inverter in whole percent, when the overshoot wandered between 9 and 15
-  percent and the tail band between 20 and 31; with the duty in Q16 the row
-  measures no overshoot and a tail band near 11 percent, well inside both.
+  That row holds the rotor too. Half a second of torque leaves a free rotor
+  turning, and a PI without feedforward reverses the current against its back-EMF
+  with a standing error of a fifth to a quarter of the setpoint. On a held rotor the
+  change measures the current loop alone and meets the envelope of the step from
+  rest.
 
   The duty cycle reaches the inverter as a fraction, not in whole percent, so the
   current loops settle into a 10 % band. The PID row holds the rotor: a plain PI
@@ -204,8 +202,9 @@ Feature: FOC Control Performance
       | pid       | 10       | 2.5       | 5             | 2.5     | 1        | 0.01  |
 
   @REQ-CTL-001
-  Scenario Outline: The <algorithm> current loop follows a setpoint change to <target> A while running
+  Scenario Outline: The <algorithm> current loop follows a setpoint change to <target> A on a held rotor
     Given a nominal motor plant
+    And a hand turns the shaft by 0.0001 rad over 1 ms, 0 ms after enable, and holds it
     And the plant response is recorded at 5000 Hz for up to 10000 samples
     And the motor is already calibrated
     And the motor boots in torque mode
@@ -227,7 +226,7 @@ Feature: FOC Control Performance
     @sil
     Examples:
       | algorithm | target | band_pct | settle_ms | overshoot_pct | rise_ms | tail_pct | error |
-      | pid       | -0.5   | 40       | 12        | 30            | 6       | 65       | 0.2   |
+      | pid       | -0.5   | 10       | 3.5       | 5             | 2.5     | 1        | 0.01  |
 
   @sil @REQ-CTL-001
   Scenario: The deadbeat current loop steps from rest to 0.5 A when each duty acts a period late
