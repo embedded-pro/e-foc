@@ -307,7 +307,7 @@ graph TD
 
     UPD --> OUT_J[Ĵ = θ̂&#91;1&#93;]
     UPD --> OUT_B[B̂ = θ̂&#91;2&#93;]
-    UPD --> OUT_T[τ̂₀ = θ̂&#91;3&#93;]
+    UPD --> OUT_T[τ̂₀ = θ̂&#91;0&#93;]
 
     COV --> CONV{Convergence\ncheck}
     UPD --> CONV
