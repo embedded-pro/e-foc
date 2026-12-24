@@ -1,5 +1,73 @@
 # Changelog
 
+## [4.1.0](https://github.com/embedded-pro/e-foc/compare/v4.0.0...v4.1.0) (2026-12-24)
+
+
+### Features
+
+* Cut the gates in hardware on over-current (NUCLEO-G474RE) ([#788](https://github.com/embedded-pro/e-foc/issues/788)) ([4b97c8d](https://github.com/embedded-pro/e-foc/commit/4b97c8d6bdac2d33be344bea2eeca32b290dd87f))
+
+
+### Bug Fixes
+
+* Abandon a start still being prepared when the CAN client is lost ([#770](https://github.com/embedded-pro/e-foc/issues/770)) ([5de5235](https://github.com/embedded-pro/e-foc/commit/5de5235fb528abdfc5c1998b03d38be9cb474840))
+* Brake a reversing position profile at its deceleration limit ([#775](https://github.com/embedded-pro/e-foc/issues/775)) ([55dd241](https://github.com/embedded-pro/e-foc/commit/55dd241093db2aef35f3679f127e2c144992df02))
+* Broadcast every entry into Fault on CAN ([#778](https://github.com/embedded-pro/e-foc/issues/778)) ([683e05e](https://github.com/embedded-pro/e-foc/commit/683e05e2bf0883d0019886f2f01ebc1c2f7904cb))
+* Carry opposite currents in the two phases left by an open phase ([#787](https://github.com/embedded-pro/e-foc/issues/787)) ([87b7837](https://github.com/embedded-pro/e-foc/commit/87b7837ea5225208ffc4e10bbd0a7560ea034374))
+* Clamp the speed that the Cascade P position law asks for ([#776](https://github.com/embedded-pro/e-foc/issues/776)) ([0e52c52](https://github.com/embedded-pro/e-foc/commit/0e52c5236eca7daea872aa198001de0dac109896))
+* Drop the cogging map when an identification finds other pole pairs ([#777](https://github.com/embedded-pro/e-foc/issues/777)) ([905f627](https://github.com/embedded-pro/e-foc/commit/905f6274766bd1223951edf05a81b0b293d6884f))
+* Keep the bridge off after an identification leaves its current envelope ([#772](https://github.com/embedded-pro/e-foc/issues/772)) ([72237de](https://github.com/embedded-pro/e-foc/commit/72237de5fac0c73d6f653f2695e1719801dc9821))
+* Let the LQI speed law leave saturation when the command reverses ([#771](https://github.com/embedded-pro/e-foc/issues/771)) ([0294c2f](https://github.com/embedded-pro/e-foc/commit/0294c2f41b3064d00a11a88a977faa87431c075d))
+* Let the plant's load torque hold a rotor at rest instead of turning it ([#785](https://github.com/embedded-pro/e-foc/issues/785)) ([a505530](https://github.com/embedded-pro/e-foc/commit/a505530c4717fc7a9e126bf355ab82ea493050cf))
+* Let the speed laws see a lowered current limit ([#780](https://github.com/embedded-pro/e-foc/issues/780)) ([a251f58](https://github.com/embedded-pro/e-foc/commit/a251f5828d8df41f6eddb74065c1da7ed0ed8647))
+* Refuse an outer-loop bandwidth that the sample rate cannot support ([#782](https://github.com/embedded-pro/e-foc/issues/782)) ([df43c03](https://github.com/embedded-pro/e-foc/commit/df43c03728053394edc5497dfffad6818a0b2385))
+* Refuse current-loop tunings that oscillate with one period of duty delay ([#783](https://github.com/embedded-pro/e-foc/issues/783)) ([1c28db9](https://github.com/embedded-pro/e-foc/commit/1c28db96798214eb97be2d44e91830d2d162213d))
+* Report a missing phase when the rotor never settles ([#786](https://github.com/embedded-pro/e-foc/issues/786)) ([627affa](https://github.com/embedded-pro/e-foc/commit/627affa324834b5d1c351eefb76703e8bb9cc2f6))
+* Report an online estimate only once it has settled ([#784](https://github.com/embedded-pro/e-foc/issues/784)) ([bbae89e](https://github.com/embedded-pro/e-foc/commit/bbae89ee33ddfb2e2fd20e7b507ed81cbe4da149))
+* Settle the LQI position law under a lowered current limit ([#810](https://github.com/embedded-pro/e-foc/issues/810)) ([35c2776](https://github.com/embedded-pro/e-foc/commit/35c2776ebc3064c9b00c9f2aa7043994614ccab4))
+* Start a quick stop from the current that already flows ([#781](https://github.com/embedded-pro/e-foc/issues/781)) ([457077e](https://github.com/embedded-pro/e-foc/commit/457077e72dccb9f33974d81678849ba34245597a))
+* Stop releasing the NUCLEO-H563ZI stub as supported firmware ([#769](https://github.com/embedded-pro/e-foc/issues/769)) ([584f3e2](https://github.com/embedded-pro/e-foc/commit/584f3e28cbc7f4aa141664a3f7dd525322fb7fe2))
+* Stop using a limit that could not be stored ([#779](https://github.com/embedded-pro/e-foc/issues/779)) ([7940bfc](https://github.com/embedded-pro/e-foc/commit/7940bfc934b9c21b71319f0e664b109f0a71c705))
+
+
+### Documentation
+
+* Call the position gain limit a damping guideline ([#793](https://github.com/embedded-pro/e-foc/issues/793)) ([6ba89e1](https://github.com/embedded-pro/e-foc/commit/6ba89e166ebd37f051c22d47a02fcac69deec050))
+* Correct the cost of a virtual call ([#791](https://github.com/embedded-pro/e-foc/issues/791)) ([35239ca](https://github.com/embedded-pro/e-foc/commit/35239ca5253e009392d5497ebac504e18d160e79))
+* Correct the sign of the current phasor ([#795](https://github.com/embedded-pro/e-foc/issues/795)) ([0dd4199](https://github.com/embedded-pro/e-foc/commit/0dd4199b52d9ead3416745243497f4ac32f23f32))
+* Draw the alignment settling test as the firmware does it ([#790](https://github.com/embedded-pro/e-foc/issues/790)) ([743ff17](https://github.com/embedded-pro/e-foc/commit/743ff173bb1cd397367a279fd55fd7c2bd8b00bb))
+* Include the pole pairs in the alignment frequency ([#789](https://github.com/embedded-pro/e-foc/issues/789)) ([ff6a2ea](https://github.com/embedded-pro/e-foc/commit/ff6a2ea63ea173d350d21eba8cf958454bc21e9d))
+* Index the friction offset as the first parameter ([#798](https://github.com/embedded-pro/e-foc/issues/798)) ([4ccbd20](https://github.com/embedded-pro/e-foc/commit/4ccbd2026c8dd35bf058652bea4bd282af09a085))
+* List the motion profile in the theory index ([#808](https://github.com/embedded-pro/e-foc/issues/808)) ([15ff87e](https://github.com/embedded-pro/e-foc/commit/15ff87e78e29e0241cf2b44b75eb84ee9f1aa007))
+* Name the baseline position law a PI ([#794](https://github.com/embedded-pro/e-foc/issues/794)) ([2685416](https://github.com/embedded-pro/e-foc/commit/2685416e0c8625daa9b5efe8bfa93ff9354255e2))
+* Name the covariance trace as the convergence measure ([#797](https://github.com/embedded-pro/e-foc/issues/797)) ([a930afb](https://github.com/embedded-pro/e-foc/commit/a930afbdcab8dfb169c733d1e64a0d01395aee27))
+* Reduce the README to the essentials ([#757](https://github.com/embedded-pro/e-foc/issues/757)) ([8e447c8](https://github.com/embedded-pro/e-foc/commit/8e447c847fd378787b6feae970892332dfa1f2ee))
+* Say that the bus voltage is tracked ([#804](https://github.com/embedded-pro/e-foc/issues/804)) ([22a6e7e](https://github.com/embedded-pro/e-foc/commit/22a6e7e584a239efbff6329962273b678a88203d))
+* Say that the encoder index is used ([#805](https://github.com/embedded-pro/e-foc/issues/805)) ([9975e4b](https://github.com/embedded-pro/e-foc/commit/9975e4b13e067b0be831b94c84efec63c82bb7d7))
+* Say what the Telemetry panel shows ([#807](https://github.com/embedded-pro/e-foc/issues/807)) ([517b770](https://github.com/embedded-pro/e-foc/commit/517b770a55bf4dd2802b65f402989d3fdb2beba1))
+* Say which boards report their protection status ([#806](https://github.com/embedded-pro/e-foc/issues/806)) ([4521655](https://github.com/embedded-pro/e-foc/commit/4521655e152d4ed259b334616c43a4a68d1d3709))
+* Separate the deadbeat DC gain from its static error ([#801](https://github.com/embedded-pro/e-foc/issues/801)) ([4527702](https://github.com/embedded-pro/e-foc/commit/4527702220b8affa3adaf21aec2477a092a7262c))
+* Show where a constant load torque goes ([#799](https://github.com/embedded-pro/e-foc/issues/799)) ([a8cec1e](https://github.com/embedded-pro/e-foc/commit/a8cec1e5ca813f1763004dffedc5d52e1ce51336))
+* Size the sliding-mode gain from its stability limit ([#802](https://github.com/embedded-pro/e-foc/issues/802)) ([cf01cca](https://github.com/embedded-pro/e-foc/commit/cf01cca884633d898b55faf10a36142c1ef4ba38))
+* State one bias for the identified inductance ([#796](https://github.com/embedded-pro/e-foc/issues/796)) ([987ebc3](https://github.com/embedded-pro/e-foc/commit/987ebc3d11f97c4aa70f253ab0f208929619a713))
+* State one memory window for the mechanical estimator ([#800](https://github.com/embedded-pro/e-foc/issues/800)) ([14a9f24](https://github.com/embedded-pro/e-foc/commit/14a9f24b8f9b25aee377ff98b114a92ce3c3691a))
+* State that the watchdog's power-stage cut is only inspected ([#816](https://github.com/embedded-pro/e-foc/issues/816)) ([d1f2f32](https://github.com/embedded-pro/e-foc/commit/d1f2f32d6864d8f212b1351799da33ce883f3435))
+* Use the default speed bandwidth in the cogging example ([#803](https://github.com/embedded-pro/e-foc/issues/803)) ([65aaa53](https://github.com/embedded-pro/e-foc/commit/65aaa5310b775460a222459c841ec5b047086b27))
+* Use the real crossover of the speed loop ([#792](https://github.com/embedded-pro/e-foc/issues/792)) ([16c3db0](https://github.com/embedded-pro/e-foc/commit/16c3db0778b207b3a1e9b072b865b93c05510c34))
+
+
+### Build System
+
+* **deps:** Bump infra/can-lite from `63c6348` to `2c3c006` ([#766](https://github.com/embedded-pro/e-foc/issues/766)) ([faec33e](https://github.com/embedded-pro/e-foc/commit/faec33e923cad1d7f8e1d3e048f7f6cf7bdbf593))
+* **deps:** Bump infra/e-foc-protocol from `81627d1` to `091156c` ([#763](https://github.com/embedded-pro/e-foc/issues/763)) ([9db18a7](https://github.com/embedded-pro/e-foc/commit/9db18a7ce23f84de625fff5267f3e445bbdf9ddd))
+* **deps:** Bump infra/hal/st from `752ab00` to `795f10e` ([#761](https://github.com/embedded-pro/e-foc/issues/761)) ([e869a2a](https://github.com/embedded-pro/e-foc/commit/e869a2ae58c075cdf5d946acd620f14271a633ef))
+* **deps:** Bump infra/hal/st from `795f10e` to `71e6b8c` ([#767](https://github.com/embedded-pro/e-foc/issues/767)) ([a88b2db](https://github.com/embedded-pro/e-foc/commit/a88b2db7b09408c121a91bcc35ea58a0bee1924b))
+* **deps:** Bump infra/hal/ti from `34d95ed` to `741fb53` ([#764](https://github.com/embedded-pro/e-foc/issues/764)) ([25ff5ac](https://github.com/embedded-pro/e-foc/commit/25ff5ace1bce054545e9b7625c09cdc39082bf7a))
+* **deps:** Bump infra/hal/ti from `78d5dcb` to `34d95ed` ([#760](https://github.com/embedded-pro/e-foc/issues/760)) ([e759860](https://github.com/embedded-pro/e-foc/commit/e7598602149f9ce02d6fd13cdcaf5e8238ebcc67))
+* **deps:** Bump infra/numerical-toolbox from `561a006` to `3c90a31` ([#765](https://github.com/embedded-pro/e-foc/issues/765)) ([417a9f5](https://github.com/embedded-pro/e-foc/commit/417a9f505433d7b9b5029cf476e40c73bea8323e))
+* **deps:** Bump the patch-minor-action-updates group with 2 updates ([#762](https://github.com/embedded-pro/e-foc/issues/762)) ([a7870e3](https://github.com/embedded-pro/e-foc/commit/a7870e3213a77f909dec2147eb8ef4f114e1b455))
+* **deps:** Bump the patch-minor-action-updates group with 6 updates ([#768](https://github.com/embedded-pro/e-foc/issues/768)) ([9f8a18c](https://github.com/embedded-pro/e-foc/commit/9f8a18c45c977a82c691f6e288b86150b4b1a5f5))
+
 ## [4.0.0](https://github.com/embedded-pro/e-foc/compare/v3.0.0...v4.0.0) (2026-11-28)
 
 
