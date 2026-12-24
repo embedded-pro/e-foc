@@ -14,6 +14,7 @@ target_sources(e_foc.foc.model_test PRIVATE
     TestEncoderIndex.cpp
     TestEncoderNoise.cpp
     TestFaultInjection.cpp
+    TestMechanicalPlant.cpp
     TestMotorModel.cpp
     TestOneShotDelay.cpp
     TestPlantNonidealities.cpp

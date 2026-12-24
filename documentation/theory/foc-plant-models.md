@@ -2,9 +2,9 @@
 title: "FOC Plant Models — Discretization and State-Space Foundations"
 type: theory
 status: draft
-version: 0.2.2
+version: 0.2.3
 component: "foc-plant-models"
-date: 2026-11-09
+date: 2026-12-24
 ---
 
 | Field     | Value                                                         |
@@ -12,9 +12,9 @@ date: 2026-11-09
 | Title     | FOC Plant Models — Discretization and State-Space Foundations |
 | Type      | theory                                                        |
 | Status    | draft                                                         |
-| Version   | 0.2.2                                                         |
+| Version   | 0.2.3                                                         |
 | Component | foc-plant-models                                              |
-| Date      | 2026-11-09                                                    |
+| Date      | 2026-12-24                                                    |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -124,7 +124,8 @@ J \frac{d\omega_m}{dt} = K_t i_q - B_f \omega_m - T_L
 $$
 
 The simulated plant splits $T_L$ into two terms. A *load* opposes motion whatever its direction, so it
-changes sign with $\omega_m$ and vanishes at rest, like friction. An *external torque* keeps its sign
+changes sign with $\omega_m$. At rest it holds the rotor against any smaller torque, like dry friction, and
+never turns it. An *external torque* keeps its sign
 whatever the rotor does. Examples are gravity on an arm and a step that a test applies to disturb the
 loop. It
 is the term a position controller has to hold against. Both are additive on the right-hand side:
