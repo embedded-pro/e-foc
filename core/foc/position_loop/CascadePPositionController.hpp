@@ -3,6 +3,8 @@
 #include "core/foc/interfaces/Algorithms.hpp"
 #include "core/foc/position_loop/PositionController.hpp"
 #include "core/foc/position_loop/PositionPlantModel.hpp"
+#include <algorithm>
+#include <numbers>
 
 namespace foc
 {
@@ -17,10 +19,14 @@ namespace foc
 
         OPTIMIZE_FOR_SPEED PositionOutput Compute(const PositionControlContext& context) const
         {
-            return { PositionOutputKind::speedReference, PositionDifference(context.reference, context.measured, context.direct) * gain + context.referenceSpeed.Value() };
+            const auto error = std::clamp(PositionDifference(context.reference, context.measured, context.direct), -maximumErrorInRadians, maximumErrorInRadians);
+
+            return { PositionOutputKind::speedReference, error * gain + context.referenceSpeed.Value() };
         }
 
     private:
+        static constexpr float maximumErrorInRadians{ std::numbers::pi_v<float> };
+
         float gain{ PositionLoopTunings{}.bandwidth };
     };
 
