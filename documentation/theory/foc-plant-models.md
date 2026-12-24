@@ -2,7 +2,7 @@
 title: "FOC Plant Models — Discretization and State-Space Foundations"
 type: theory
 status: draft
-version: 0.2.3
+version: 0.2.4
 component: "foc-plant-models"
 date: 2026-12-24
 ---
@@ -12,7 +12,7 @@ date: 2026-12-24
 | Title     | FOC Plant Models — Discretization and State-Space Foundations |
 | Type      | theory                                                        |
 | Status    | draft                                                         |
-| Version   | 0.2.3                                                         |
+| Version   | 0.2.4                                                         |
 | Component | foc-plant-models                                              |
 | Date      | 2026-12-24                                                    |
 
@@ -114,6 +114,10 @@ $$
 RLS estimates $\hat{R}_s$ and $\hat{L}_s$ are substituted at configuration time.
 
 ---
+
+**Open phase.** The star point is isolated, so the currents of the connected phases sum to zero. With one
+phase open, the simulated plant drives the other two in series from the voltage between them. With two or
+three phases open, no current flows.
 
 ### 2. Mechanical (Speed) Plant
 

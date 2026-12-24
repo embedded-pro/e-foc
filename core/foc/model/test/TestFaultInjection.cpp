@@ -54,6 +54,39 @@ TEST_F(TestFaultInjection, open_phase_carries_no_current)
     EXPECT_GT(std::abs(currents.c.Value()), currentTolerance);
 }
 
+TEST_F(TestFaultInjection, the_two_phases_left_by_an_open_phase_carry_opposite_currents)
+{
+    foc::InjectFaults(model, { .openPhaseA = true });
+    model.Start();
+    DriveCycles(50);
+
+    const auto currents = model.CurrentSensor().Last();
+    EXPECT_GT(std::abs(currents.b.Value()), 0.1f);
+    EXPECT_NEAR(currents.b.Value() + currents.c.Value(), 0.0f, 1e-5f);
+}
+
+TEST_F(TestFaultInjection, the_line_voltage_drives_the_two_phases_left_by_an_open_phase)
+{
+    foc::ElectricalPlant plant;
+    plant.SetOpenPhases({ .a = true });
+    const foc::WindingParameters winding{ 0.0f, 1e-3f, 1e-3f, 0.0f };
+
+    plant.Step(foc::ThreePhase{ 6.0f, 3.0f, -3.0f }, foc::Radians{ 0.0f }, foc::RadiansPerSecond{ 0.0f }, winding, 1e-4f);
+
+    const auto currents = plant.Currents();
+    EXPECT_NEAR(currents.b.Value(), 6.0f / (2.0f * 1e-3f) * 1e-4f, 1e-3f);
+    EXPECT_NEAR(currents.c.Value(), -currents.b.Value(), 1e-5f);
+}
+
+TEST_F(TestFaultInjection, a_single_connected_phase_carries_no_current)
+{
+    foc::InjectFaults(model, { .openPhaseA = true, .openPhaseB = true });
+    model.Start();
+    DriveCycles(50);
+
+    EXPECT_NEAR(model.CurrentSensor().Last().c.Value(), 0.0f, currentTolerance);
+}
+
 TEST_F(TestFaultInjection, a_fully_disconnected_motor_carries_no_current_at_all)
 {
     foc::InjectFaults(model, { .openPhaseA = true, .openPhaseB = true, .openPhaseC = true });
