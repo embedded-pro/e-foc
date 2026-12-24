@@ -9,6 +9,7 @@ target_link_libraries(e_foc.model_in_the_loop_test PUBLIC
 
 target_sources(e_foc.model_in_the_loop_test PRIVATE
     TestSupport.hpp
+    TestBoardPerformance.cpp
     TestControlPerformance.cpp
     TestControlRobustness.cpp
     TestCurrentStream.cpp
