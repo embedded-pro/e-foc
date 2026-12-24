@@ -2,7 +2,7 @@
 title: "CAN Commander Design"
 type: design
 status: draft
-version: 0.25.3
+version: 0.25.4
 component: "tool-can-commander"
 date: 2026-12-24
 ---
@@ -12,7 +12,7 @@ date: 2026-12-24
 | Title     | CAN Commander Design |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.25.3               |
+| Version   | 0.25.4               |
 | Component | tool-can-commander   |
 | Date      | 2026-12-24           |
 
@@ -268,8 +268,8 @@ flowchart LR
   They are stored at once and take effect when the controller restarts. A new node ID means the motor
   appears under another tab; a new bitrate means it appears only after reconnecting at the new bitrate. The
   tab says so. Beside them, *Current stream rate* (Hz, 0–1000, 0 stops the stream) sets how often the
-  controller sends samples. These are the Id, Iq and position samples the Telemetry panel plots
-  ([service-can.md](service-can.md) Part J). The rate is stored at once and in force within a millisecond,
+  controller sends its Id, Iq and position samples ([service-can.md](service-can.md) Part J). The Telemetry
+  panel shows the latest Id and Iq as numbers. The rate is stored at once and in force within a millisecond,
   in any state. The field says that every node's stream shares the bus, so the
   rates of all nodes together have to fit its bitrate.
   Its **Fault Supervision** group holds the drive-wide settings of the fault supervisor
