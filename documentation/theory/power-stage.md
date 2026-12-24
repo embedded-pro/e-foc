@@ -2,9 +2,9 @@
 title: "The Power Stage — MOSFETs, Half-Bridges and Dead Time"
 type: theory
 status: draft
-version: 0.1.1
+version: 0.1.2
 component: "power-stage"
-date: 2026-11-05
+date: 2026-12-24
 ---
 
 | Field     | Value                                                 |
@@ -12,9 +12,9 @@ date: 2026-11-05
 | Title     | The Power Stage — MOSFETs, Half-Bridges and Dead Time |
 | Type      | theory                                                |
 | Status    | draft                                                 |
-| Version   | 0.1.1                                                 |
+| Version   | 0.1.2                                                 |
 | Component | power-stage                                           |
-| Date      | 2026-11-05                                            |
+| Date      | 2026-12-24                                            |
 
 > **Theory document**: Explains the mathematical and engineering principles behind a component or algorithm.
 > This document is descriptive — it records the *why* and *how* at a scientific level, independent of any
@@ -300,8 +300,8 @@ Three properties of this scheme matter in practice:
   per-phase software check (`documentation/design/error-handling.md`).
 - **A fault leaves the motor coasting**, not braked: every gate off, the bridge latched until the fault is
   cleared. The clear budget is three, restored after 10 s of clean running. A 250 ms dwell before a clear
-  applies on platforms that report their protection status. The TI platform reports it as unknown, so there only
-  the budget applies (`documentation/design/error-handling.md`).
+  applies on targets that report their protection status, which every current board does. On a target that
+  reports it as unknown, only the budget applies (`documentation/design/error-handling.md`).
 
 On the FRDM-MC-LVPMSM board there are no comparators; the shared software check is the only
 over-current protection.
