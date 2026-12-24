@@ -2,7 +2,7 @@
 title: "Current Loop — A3: Sliding-Mode"
 type: theory
 status: draft
-version: 1.0.2
+version: 1.0.3
 component: "current-loop-sliding-mode"
 date: 2026-12-24
 ---
@@ -12,7 +12,7 @@ date: 2026-12-24
 | Title     | Current Loop — A3: Sliding-Mode |
 | Type      | theory                          |
 | Status    | draft                           |
-| Version   | 1.0.2                           |
+| Version   | 1.0.3                           |
 | Component | current-loop-sliding-mode       |
 | Date      | 2026-12-24                      |
 
@@ -107,9 +107,10 @@ The SIL measured 46–50 % on a 0.5 A step.
 - $\lambda$ follows the current-loop bandwidth, so large steps approach the surface at the loop's
   own rate rather than at the fixed $K_{sw}$ per sample.
 - $K_{sw}$: must exceed the worst-case disturbance. Because $u_{sw}$ is obtained by dividing by
-  $B_d^i$, the gain carries the same unit as the sliding surface (A). Sizing it so the switching
-  term commands at most 30% of the maximum phase voltage $V_{dc}/\sqrt{3}$ gives the starting point:
-  $K_{sw} = 0.3 \cdot B_d^i \cdot V_{dc} / \sqrt{3}$.
+  $B_d^i$, the gain carries the same unit as the sliding surface (A). Its upper limit is stability, not
+  voltage: the drive accepts $K_{sw} \le (\lambda - 0.1)\,\phi$ (see the constraint below), 0.31 A at the
+  default bandwidth and $\phi = 0.5$ A. The switching term then commands up to $K_{sw}/B_d^i$. For the
+  default 0.2 A on the Teknic at 40 V this is 0.84 V, 3.6% of $V_{dc}/\sqrt{3}$.
 - $\phi$: boundary layer width (A). Typical: $0.1$–$0.5$ A. Smaller gives tighter tracking but
   more high-frequency actuation.
 
