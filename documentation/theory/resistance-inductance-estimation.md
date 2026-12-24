@@ -193,21 +193,28 @@ Z_{ZOH} = \frac{1 - a_d\,e^{-j\omega T_s}}{b_d}
 \text{Im}(Z_{ZOH}) = \frac{a_d \sin(\omega T_s)}{b_d}
 $$
 
-The fractional error in $L_s$ relative to the continuous-time value scales approximately as
-$R_s T_s / L_s$:
+Here $a_d = e^{-x}$ and $b_d = (1 - a_d)/R_s$, with $x = R_s T_s / L_s$. The identified inductance is therefore a
+fixed fraction of the true one:
 
-| Motor                                | $R_s T_s / L_s$ | ZOH bias in $L_s$ (estimate) | Measured in SIL |
-|--------------------------------------|-----------------|------------------------------|-----------------|
-| Anaheim BLY172S-24V-4000 (terminal)  | 0.063           | ≈ 3 %                        | −6 %            |
-| Generic (R=0.5 Ω, L=0.5 mH terminal) | 0.10            | ≈ 5 %                        |                 |
-| Teknic M-2310P-LN-04K (terminal)     | 0.18            | ≈ 9 %                        | −15.5 %         |
+$$
+\frac{L_{ident}}{L_s} = \frac{x}{e^{x} - 1} \cdot \frac{\sin(\omega T_s)}{\omega T_s}
+$$
 
-The terminal factor cancels in the ratio, so it is the per-phase $R_s / L_s$ that sets the bias. The
-measured column is the software-in-the-loop identification against the exact plant. Its
-whole-percent duty quantises the 15 % injection and adds to the ZOH term. The estimate reads low in
-both cases. For the Anaheim motor the error is within calibration tolerance; for the Teknic it is not
-negligible. A correction using the already-measured $R_s$ and $b_d$ can be applied post-hoc; it is
-not implemented today.
+The first factor is about $1 - x/2$ and depends on the motor. The second is 0.967 at 14 samples per injection
+period, 3.3 % low on every motor.
+
+| Motor                           | $x$   | Predicted | Simulated plant |
+|---------------------------------|-------|-----------|-----------------|
+| Anaheim BLY172S-24V-4000        | 0.063 | −6.4 %    | −7.9 %          |
+| Generic (R = 0.5 Ω, L = 0.5 mH) | 0.10  | −8.1 %    |                 |
+| Teknic M-2310P-LN-04K           | 0.18  | −11.8 %   | −16.4 %         |
+
+The terminal factor cancels in the ratio, so the per-phase $R_s / L_s$ sets the bias. The last column is the
+identification run against the simulated plant. That plant steps the winding with forward Euler every 50 µs, so
+its current decays by $(1 - x/2)^2$ per sample, faster than $e^{-x}$. With that decay the formula gives −7.9 %
+and −16.2 %. A real winding decays by $e^{-x}$, so the *Predicted* column applies to it.
+
+A correction using the already-measured $R_s$ and $b_d$ can be applied post-hoc; it is not implemented today.
 
 #### 3.4 ADC Delay Correction
 
@@ -286,7 +293,7 @@ absent.
 | Settling required     | $\geq 5\tau$ before R is valid     | warmupPeriods full cycles (rotor transient decay)    |
 | Result quality gate   | $I_{ss} > 0$                       | fitQuality $\geq 0.5$                                |
 | Min injection voltage | —                                  | $\geq 15\%$ bus (dead-time floor on hardware)        |
-| ZOH bias in L         | —                                  | $\approx R_s T_s / L_s$ fractional underestimate     |
+| ZOH bias in L         | —                                  | 6.4 % and 11.8 % low on the reference motors (§3.3)  |
 
 ---
 
@@ -295,7 +302,7 @@ absent.
 - **Assumes rotor stationary.** Any rotor motion during either procedure overlays back-EMF on the measurements.
 - **Assumes magnetic linearity.** Injection current must stay below the saturation onset of the winding.
 - **Assumes $L_d \approx L_q$.** For interior PMSM a separate $L_q$ measurement is required.
-- **ZOH bias** grows with $R_s T_s / L_s$: about 3 % for the Anaheim BLY172S and 9 % for the Teknic M-2310P at 10 kHz.
+- **ZOH bias** makes $L_s$ read low, more so as $R_s T_s / L_s$ grows (§3.3).
 - **Dead-time** on real hardware distorts the sinusoidal injection; models and simulation are optimistic.
 - **Temperature:** $R_s$ measurement is valid at the moment of identification only.
 
