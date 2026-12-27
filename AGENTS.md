@@ -333,8 +333,8 @@ cmake --preset EK-TM4C1294XL && cmake --build --preset EK-TM4C1294XL-Debug
 cmake --preset qemu-foc-sensored && cmake --build --preset qemu-foc-sensored-RelWithDebInfo
 ```
 
-Presets: `host`, `host-single-Debug`, `coverage`, `EK-TM4C1294XL`, `NUCLEO-G474RE`, `NUCLEO-H563ZI`,
-`qemu-foc-sensored`.
+Presets: `host`, `host-single-Debug`, `coverage`, `EK-TM4C1294XL`, `NUCLEO-G474RE`, `E-FOC-G474`,
+`NUCLEO-H563ZI`, `qemu-foc-sensored`.
 
 Before you push, verify locally (CI minutes are finite):
 

@@ -37,6 +37,7 @@ namespace application
         nucleoH563zi = 3,
         emulated = 5,
         virtualBoard = 6,
+        eFocG474 = 7,
     };
 
     class PlatformFactory

@@ -131,7 +131,7 @@ Otherwise the answer is *clear*. A latched trip answers without reading the bus.
   Current that flows back into the bus reads below mid-scale, so the per-sample check alone covers it. The bus-voltage
   checks stay in software, except on a board with the trips below.
 - **Software-check protection with three hardware trips** — a board can add two trips to the over-current trip above.
-  All three act on the same fault input of the power stage and turn every gate off without software:
+  The power stage has two fault inputs, each with a latch of its own. Every trip turns every gate off without software:
 
   | Trip         | Condition                                             | Reported as   |
   |--------------|-------------------------------------------------------|---------------|
@@ -143,10 +143,10 @@ Otherwise the answer is *clear*. A latched trip answers without reading the bus.
   check of the bus voltage keeps the same threshold and stays as a second path. The gate-supply trip exists because a
   sagging gate supply leaves the transistors half on. Under-voltage names it best, and no new fault code is needed.
 
-  The fault input keeps one latch for all three, so the platform finds the reason when it reports the trip. It reads
-  the live conditions in this order: gate supply, bus voltage. A trip with neither condition present is an
-  over-current, the only one of the three that disappears at once when the gates turn off. The platform reads the
-  conditions at the next current sample, at most one control period after the trip.
+  The over-voltage trip has the second fault input to itself, so its latch names the reason even when the bus has dropped
+  again. The over-current and gate-supply trips share the first. When that latch is set, the platform reads the gate
+  supply: a supply out of range is the reason, otherwise it is an over-current, which disappears when the gates turn
+  off. It reports the reason at the next current sample, at most one control period after the trip.
   The query answers *asserted* also while the gate supply is out of range, because no reading of the bus shows it.
 - **Emulated target** — reports the real status of the simulated board protection, driven by the
   plant's over-current, overvoltage and undervoltage trip levels.

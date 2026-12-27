@@ -43,7 +43,9 @@ TEST(FirmwarePack, every_board_kind_names_its_board_and_microcontroller)
     EXPECT_FALSE(BoardOfKind(0).has_value());
     EXPECT_FALSE(BoardOfKind(4).has_value());
     EXPECT_EQ("virtual", Board(6).name);
-    EXPECT_FALSE(BoardOfKind(7).has_value());
+    EXPECT_EQ("E-FOC-G474", Board(7).name);
+    EXPECT_EQ("STM32G474RE", Board(7).microcontroller);
+    EXPECT_FALSE(BoardOfKind(8).has_value());
 }
 
 TEST(FirmwarePack, every_board_carries_the_identification_its_firmware_is_built_with)
@@ -52,6 +54,13 @@ TEST(FirmwarePack, every_board_carries_the_identification_its_firmware_is_built_
     EXPECT_EQ(std::string_view{ e_foc::boards::nucleoG474re.identification }, Board(2).productName);
     EXPECT_EQ(std::string_view{ e_foc::boards::nucleoH563zi.identification }, Board(3).productName);
     EXPECT_EQ(std::string_view{ e_foc::boards::emulated.identification }, Board(5).productName);
+    EXPECT_EQ(std::string_view{ e_foc::boards::eFocG474.identification }, Board(7).productName);
+}
+
+TEST(FirmwarePack, boards_with_the_same_microcontroller_have_different_identifications)
+{
+    EXPECT_EQ(Board(2).microcontroller, Board(7).microcontroller);
+    EXPECT_NE(Board(2).productName, Board(7).productName);
 }
 
 TEST(FirmwarePack, only_boards_with_a_bootloader_can_be_updated)
@@ -61,6 +70,7 @@ TEST(FirmwarePack, only_boards_with_a_bootloader_can_be_updated)
     EXPECT_FALSE(CanBeUpdated(Board(2)));
     EXPECT_FALSE(CanBeUpdated(Board(3)));
     EXPECT_FALSE(CanBeUpdated(Board(6)));
+    EXPECT_FALSE(CanBeUpdated(Board(7)));
 }
 
 TEST(FirmwarePack, a_pack_for_the_board_is_offered_with_its_version_and_crc)

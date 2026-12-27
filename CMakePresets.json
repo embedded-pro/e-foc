@@ -128,6 +128,21 @@
       }
     },
     {
+      "name": "E-FOC-G474",
+      "displayName": "E-FOC-G474",
+      "description": "Build for the drive board with an STM32G474RE",
+      "inherits": "stm32",
+      "toolchainFile": "${sourceDir}/infra/embedded-infra-lib/cmake/toolchain-arm-gcc-m4-fpv4-sp-d16.cmake",
+      "cacheVariables": {
+        "TARGET_CORTEX": "m4",
+        "TARGET_MCU_FAMILY": "stm32g4xx",
+        "TARGET_MCU": "stm32g474",
+        "TARGET_MCU_VARIANT": "stm32g474rxt",
+        "E_FOC_TARGET_BOARD": "E-FOC-G474",
+        "E_FOC_MOTOR_BOARD": "E-FOC-G474"
+      }
+    },
+    {
       "name": "NUCLEO-H563ZI",
       "displayName": "NUCLEO-H563ZI",
       "description": "Build for STM32H563ZI",
@@ -220,6 +235,16 @@
       "name": "NUCLEO-G474RE-Debug",
       "configuration": "Debug",
       "configurePreset": "NUCLEO-G474RE"
+    },
+    {
+      "name": "E-FOC-G474-RelWithDebInfo",
+      "configuration": "RelWithDebInfo",
+      "configurePreset": "E-FOC-G474"
+    },
+    {
+      "name": "E-FOC-G474-Debug",
+      "configuration": "Debug",
+      "configurePreset": "E-FOC-G474"
     },
     {
       "name": "NUCLEO-H563ZI-RelWithDebInfo",

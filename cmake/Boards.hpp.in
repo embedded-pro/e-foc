@@ -20,9 +20,10 @@ namespace e_foc::boards
     inline constexpr Board nucleoH563zi{ @E_FOC_NUCLEO_H563ZI_BOARD_KIND@, "@E_FOC_NUCLEO_H563ZI_NAME@", "@E_FOC_NUCLEO_H563ZI_MICROCONTROLLER@", "@E_FOC_NUCLEO_H563ZI_IDENTIFICATION@", @E_FOC_NUCLEO_H563ZI_BOOTLOADER@ };
     inline constexpr Board emulated{ @E_FOC_EMULATED_BOARD_KIND@, "@E_FOC_EMULATED_NAME@", "@E_FOC_EMULATED_MICROCONTROLLER@", "@E_FOC_EMULATED_IDENTIFICATION@", @E_FOC_EMULATED_BOOTLOADER@ };
     inline constexpr Board virtualBoard{ @E_FOC_VIRTUAL_BOARD_KIND@, "@E_FOC_VIRTUAL_NAME@", "@E_FOC_VIRTUAL_MICROCONTROLLER@", "@E_FOC_VIRTUAL_IDENTIFICATION@", @E_FOC_VIRTUAL_BOOTLOADER@ };
+    inline constexpr Board eFocG474{ @E_FOC_E_FOC_G474_BOARD_KIND@, "@E_FOC_E_FOC_G474_NAME@", "@E_FOC_E_FOC_G474_MICROCONTROLLER@", "@E_FOC_E_FOC_G474_IDENTIFICATION@", @E_FOC_E_FOC_G474_BOOTLOADER@ };
 
     // Kind 4 was the EK-TM4C123GXL; it is retired and never reused.
-    inline constexpr std::array<Board, 5> all{ ekTm4c1294xl, nucleoG474re, nucleoH563zi, emulated, virtualBoard };
+    inline constexpr std::array<Board, 6> all{ ekTm4c1294xl, nucleoG474re, nucleoH563zi, emulated, virtualBoard, eFocG474 };
 
     constexpr uint8_t LargestKind()
     {

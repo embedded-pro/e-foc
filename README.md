@@ -18,6 +18,9 @@ tools to command, simulate and test it.
 | TI EK-TM4C1294XL | E-FOC-HARDWARE     | `EK-TM4C1294XL` |
 | ST NUCLEO-G474RE | E-FOC-HARDWARE     | `NUCLEO-G474RE` |
 
+The `E-FOC-G474` preset builds for the drive board with the controller on it. That board does not exist yet,
+and the firmware lacks its over-voltage trip, gate-supply trip and power-stage temperature limit.
+
 The `NUCLEO-H563ZI` preset builds against platform stubs. Do not connect a motor: its power stage cut does nothing.
 
 ## Build

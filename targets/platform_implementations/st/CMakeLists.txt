@@ -1,3 +1,5 @@
+# A board with the pins of another board names that board here
+set(E_FOC_ST_PIN_MAP ${E_FOC_TARGET_BOARD})
 add_subdirectory(${E_FOC_TARGET_BOARD})
 
 # A board without a peripheral map yet sets E_FOC_ST_STUBBED_PERIPHERALS and runs on stubs
