@@ -1,3 +1,5 @@
+# A board with the pins of another board names that board here
+set(E_FOC_ST_PIN_MAP ${E_FOC_TARGET_BOARD})
 add_subdirectory(${E_FOC_TARGET_BOARD})
 
 # A board without a peripheral map yet sets E_FOC_ST_STUBBED_PERIPHERALS and runs on stubs
@@ -10,9 +12,25 @@ endif()
 
 # Uses the infra mem file but the e-foc custom sections.ld (adds .error_handling)
 function(e_foc_st_target_linker_scripts target)
-    set(memLd "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../../infra/hal/st/st/ldscripts/mem_${TARGET_MCU}.ld")
+    cmake_parse_arguments(PARSE_ARGV 1 E_FOC_LAYOUT "APPLICATION;BOOTLOADER" "" "")
+    get_property(bootloaderLdScripts GLOBAL PROPERTY E_FOC_BOOTLOADER_LDSCRIPTS)
+
     set(sectionsLd "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ldscripts/sections.ld")
-    target_link_options(${target} PUBLIC "LINKER:-T${memLd}")
-    target_link_options(${target} PUBLIC "LINKER:-T${sectionsLd}")
-    set_property(TARGET ${target} APPEND PROPERTY INTERFACE_LINK_DEPENDS "${memLd}" "${sectionsLd}")
+    set(common "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../cortex_m_common/ldscripts")
+    set(imageSectionsDir "${common}/standalone")
+    if(bootloaderLdScripts AND E_FOC_LAYOUT_BOOTLOADER)
+        set(scripts "${bootloaderLdScripts}/mem_bootloader.ld" "${bootloaderLdScripts}/flash_layout.ld" "${sectionsLd}" "${common}/bootloader_keys.ld")
+    elseif(bootloaderLdScripts AND E_FOC_LAYOUT_APPLICATION)
+        set(scripts "${bootloaderLdScripts}/mem_application.ld" "${bootloaderLdScripts}/flash_layout.ld" "${sectionsLd}")
+        set(imageSectionsDir "${common}/application")
+        e_foc_add_application_image(${target})
+    else()
+        set(scripts "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../../infra/hal/st/st/ldscripts/mem_${TARGET_MCU}.ld" "${sectionsLd}")
+    endif()
+
+    target_link_options(${target} PUBLIC "LINKER:-L${imageSectionsDir}")
+    foreach(script IN LISTS scripts)
+        target_link_options(${target} PUBLIC "LINKER:-T${script}")
+    endforeach()
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${scripts} "${imageSectionsDir}/image_sections.ld")
 endfunction()

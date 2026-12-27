@@ -2,6 +2,7 @@
 
 #include <array>
 #include <optional>
+#include BOARD_PERIPHERALS_HEADER
 #include HARDWARE_PINS_AND_PERIPHERALS_HEADER
 #include MOTOR_BOARD_CHARACTERISTICS_HEADER
 #include "can-lite/core/MonitoredCan.hpp"
@@ -68,6 +69,8 @@ namespace application
         hal::GpioPin& OperationalLed() override;
         hal::GpioPin& WarningLed() override;
         hal::GpioPin& FailureLed() override;
+        bool HasWarningLed() const override;
+        std::optional<PowerStageThermometer> PowerStageTemperature() override;
         uint8_t BoardId() const override;
         BoardKind GetBoardKind() const override;
         hal::Hertz SystemClock() const override;
@@ -80,6 +83,7 @@ namespace application
         ResetCause GetResetCause() const override;
         infra::BoundedConstString FaultStatus() const override;
         PlatformDiagnostics& Diagnostics() override;
+        std::optional<services::FirmwareStaging> Staging() override;
         std::optional<std::reference_wrapper<drivers::EncoderIndex>> EncoderIndexChannel() override;
 
         void PhaseCurrentsReady(const infra::Function<void(foc::PhaseCurrents currentPhases)>& onDone) override;
@@ -151,6 +155,8 @@ namespace application
         void ConfigureSamplingTrigger();
         void MonitorBoard(hal::AdcMultiChannel::Samples samples);
         void TripProtection(BoardProtectionReason reason);
+        bool BeginDrive();
+        void ReportHardwareTrip();
         static bool HardwareTripLatched();
         static void ClearHardwareTrip();
 
@@ -177,12 +183,11 @@ namespace application
 
         struct OverCurrentTrip
         {
-            OverCurrentTrip();
+            explicit OverCurrentTrip(hal::DacStm& dac);
 
             static hal::ComparatorBaseStm::Config ComparatorConfig();
 
-            hal::DacStm dac{ Peripheral::OvercurrentDacIndex };
-            hal::DigitalToAnalogPinImplStm threshold{ Peripheral::overcurrentDacChannel, dac, hal::DigitalToAnalogPinImplStm::internal };
+            hal::DigitalToAnalogPinImplStm threshold;
             // The current sampling owns the input pin, which stays analog for both
             std::optional<hal::SynchronousComparatorStm> comparator;
         };
@@ -202,7 +207,9 @@ namespace application
             drivers::Eeprom24xx eeprom{ eepromI2c, drivers::Eeprom24xx::Config{} };
 
             std::optional<AdcPhaseCurrentMeasurementImpl<PhaseCurrentAdc>> phaseCurrentAdc;
-            OverCurrentTrip overCurrentTrip;
+            hal::DacStm tripThresholds{ Peripheral::OvercurrentDacIndex };
+            OverCurrentTrip overCurrentTrip{ tripThresholds };
+            BoardPeripherals board{ tripThresholds };
             std::optional<hal::PwmStm> pwm;
             std::optional<QuadratureEncoderDecoratorImpl<hal::SynchronousQuadratureEncoderStm>> encoder;
             std::optional<services::MonitoredCanImpl<hal::FdCanStm::WithMaxRxBuffer<Resources::canReceiveBufferSize>>> canBus;
@@ -223,6 +230,8 @@ namespace application
         infra::ExecutionTimeStatistics controlLoopMetrics;
         PlatformDiagnostics diagnostics{ controlLoopMetrics };
         volatile bool protectionTripped{ false };
+        // From the first duty command or start to the stop
+        volatile bool driven{ false };
         foc::LowSideShuntReadout shuntReadout{ Peripheral::maxReadableDuty };
         infra::BoundedString::WithStorage<Resources::faultStatusSize> faultStatusString;
         hal::Hertz pwmBaseFrequency{ 20000 };

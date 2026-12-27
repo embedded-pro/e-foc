@@ -37,6 +37,7 @@ namespace application
         nucleoH563zi = 3,
         emulated = 5,
         virtualBoard = 6,
+        eFocG474 = 7,
     };
 
     class PlatformFactory
@@ -69,6 +70,13 @@ namespace application
             clear,
             asserted,
             unknown,
+        };
+
+        struct PowerStageThermometer
+        {
+            drivers::Thermometer& thermometer;
+            foc::Celsius deratingStart;
+            foc::Celsius limit;
         };
 
         virtual void ConfigureAdcAndPwm(hal::Hertz baseFrequency, std::chrono::nanoseconds deadTime, SampleAndHold sampleAndHold) = 0;
@@ -110,6 +118,16 @@ namespace application
         virtual infra::BoundedConstString FaultStatus() const = 0;
 
         virtual std::optional<services::FirmwareStaging> Staging()
+        {
+            return std::nullopt;
+        }
+
+        virtual bool HasWarningLed() const
+        {
+            return true;
+        }
+
+        virtual std::optional<PowerStageThermometer> PowerStageTemperature()
         {
             return std::nullopt;
         }

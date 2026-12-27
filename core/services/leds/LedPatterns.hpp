@@ -2,6 +2,7 @@
 
 #include "core/services/leds/LedStatusSource.hpp"
 #include "services/peripheral/LedPattern.hpp"
+#include <cstdint>
 
 namespace services
 {
@@ -12,5 +13,11 @@ namespace services
         LedPattern red;
     };
 
-    LedPatterns PatternsFor(const LedStatus& status);
+    enum class AmberLed : uint8_t
+    {
+        fitted,
+        absent
+    };
+
+    LedPatterns PatternsFor(const LedStatus& status, AmberLed amberLed = AmberLed::fitted);
 }

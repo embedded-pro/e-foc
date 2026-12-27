@@ -2,9 +2,9 @@
 title: "Fault Supervision Design"
 type: design
 status: draft
-version: 0.9.1
+version: 0.10.0
 component: "supervision"
-date: 2026-11-26
+date: 2026-12-27
 ---
 
 | Field     | Value                    |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Fault Supervision Design |
 | Type      | design                   |
 | Status    | draft                    |
-| Version   | 0.9.1                    |
+| Version   | 0.10.0                   |
 | Component | supervision              |
-| Date      | 2026-11-26               |
+| Date      | 2026-12-27               |
 
 ---
 
@@ -46,6 +46,8 @@ date: 2026-11-26
 - Inferring the winding's temperature from the online resistance estimate in speed and position mode
   (REQ-PRO-002). It derates the current limit as the temperature nears the temperature limit. At the limit, it
   raises *overtemperature* (REQ-PRO-002, Part K).
+- Watching the measured temperature of the power stage, on a board that has a sensor. It derates the current limit
+  and raises *overtemperature* in every control mode (REQ-PRO-007, Part N).
 - Watching an enabled drive's filtered bus voltage against the operator's bus-voltage limits, and raising
   *overvoltage* or *undervoltage* when it leaves them (REQ-PRO-003, Part L).
 
@@ -506,6 +508,28 @@ The peak is the reading of largest magnitude, with its sign. It raises nothing a
 fault history when the drive enters Fault. Because it samples the one-millisecond reading, the peak is not the largest
 phase-current sample of the control interrupt, which does no per-sample bookkeeping.
 
+### Part N — Power-stage temperature
+
+A board may measure the temperature of its power stage with a sensor beside the transistors. A second over-temperature
+monitor, with the behaviour of Part K, protects the power stage with it (REQ-PRO-007). It differs from the winding's
+monitor in four points:
+
+- **Source.** The temperature is measured, not inferred. It is therefore known in every control mode, torque mode
+  included, and needs no calibration.
+- **Limits.** The derating start and the temperature limit are facts of the board, not operator settings. They come
+  from the board's characteristics. The sensor reads lower than the hottest transistor junction. The limits include
+  that difference at the board's full rating.
+- **No wait.** The trip does not wait after the entry to Enabled, because a measurement is current at any time. A
+  drive enabled at or above the limit faults at the first evaluation.
+- **Sensor failure.** An open or shorted sensor gives a reading outside the sensor's range. The monitor acts on
+  it at once, without the 1 s filter: the current limit falls to zero and an enabled drive faults.
+
+The drive's current limit is the lowest of three: the overload model's (Part I), the winding's (Part K) and the power
+stage's. Both temperature monitors raise the same fault code. On a board without a sensor this monitor does not run.
+
+The sensor does not detect a missing or loose heatsink. Its reading then rises by no more than a warmer room
+raises it.
+
 ---
 
 ## Interfaces
@@ -515,7 +539,7 @@ phase-current sample of the control interrupt, which does no per-sample bookkeep
 | Interface     | Purpose                                                                                                                                                                      | Contract                                                                               |
 |---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | Fault         | Reports a stall, an encoder loss, a missing phase, an overspeed, a following error, a position-limit violation, an over-temperature or a bus outside its limits to its owner | At most once per enable and watch; called from the event loop, never from an interrupt |
-| Current limit | Hands the overload model's current limit to its owner (Part I)                                                                                                               | Called from the event loop when the limit changes                                      |
+| Current limit | Hands the lowest of the three current limits to its owner (Parts I, K and N)                                                                                                 | Called from the event loop when the limit changes                                      |
 
 ### Required
 
@@ -525,5 +549,6 @@ phase-current sample of the control interrupt, which does no per-sample bookkeep
 | Encoder          | Mechanical angle                                                                           | Read every evaluation while the drive is enabled                             |
 | Settings         | The configuration record's supervision fields and limits                                   | Read every evaluation                                                        |
 | Bus voltage      | Filtered bus voltage (Part L)                                                              | Handed on every 10 ms from the event loop                                    |
+| Stage sensor     | Power-stage temperature and the board's two limits (Part N)                                | Read every 100 ms from the event loop; absent on a board without a sensor    |
 | Repeating timer  | 10 ms evaluation period (1 ms for Parts F to I and M)                                      | Runs on the event loop                                                       |
 | Kinematic limits | Current limit, encoder resolution, and the calibrated inertia, flux linkage and pole pairs | Read when a still reading follows travel; missing values select the fallback |

@@ -32,7 +32,17 @@ namespace
         , public infra::ClockFixture
     {
     public:
-        OverTemperatureTest()
+        explicit OverTemperatureTest(const supervision::OverTemperature::Behaviour& behaviour = supervision::OverTemperature::estimated)
+            : monitor{ foc::Ampere{ 10.0f },
+                [this](foc::Ampere limit)
+                {
+                    limits.push_back(limit);
+                },
+                [this](state_machine::FaultCode code)
+                {
+                    faults.push_back(code);
+                },
+                behaviour }
         {
             EXPECT_CALL(drive, CurrentState()).WillRepeatedly(ReturnRef(state));
 
@@ -66,15 +76,16 @@ namespace
         supervision::OverTemperature::Settings settings{ foc::Celsius{ 120.0f }, foc::Celsius{ 15.0f } };
         std::vector<foc::Ampere> limits;
         std::vector<state_machine::FaultCode> faults;
-        supervision::OverTemperature monitor{ foc::Ampere{ 10.0f },
-            [this](foc::Ampere limit)
-            {
-                limits.push_back(limit);
-            },
-            [this](state_machine::FaultCode code)
-            {
-                faults.push_back(code);
-            } };
+        supervision::OverTemperature monitor;
+    };
+
+    class MeasuredOverTemperatureTest
+        : public OverTemperatureTest
+    {
+    public:
+        MeasuredOverTemperatureTest()
+            : OverTemperatureTest(supervision::OverTemperature::sensed)
+        {}
     };
 }
 
@@ -247,4 +258,57 @@ TEST(OverTemperatureSettings, default_to_120_degrees_with_a_15_kelvin_margin)
 
     EXPECT_NEAR(120.0f, settings.limit.Value(), 1e-6f);
     EXPECT_NEAR(15.0f, settings.margin.Value(), 1e-6f);
+}
+
+TEST_F(MeasuredOverTemperatureTest, a_drive_enabled_at_the_limit_trips_at_the_first_evaluation)
+{
+    temperature = foc::Celsius{ 120.0f };
+
+    Run(std::chrono::milliseconds(100));
+
+    EXPECT_EQ(1u, Trips());
+}
+
+TEST_F(MeasuredOverTemperatureTest, a_temperature_within_the_margin_derates_and_does_not_trip)
+{
+    temperature = foc::Celsius{ 110.0f };
+
+    Run(std::chrono::seconds(10));
+
+    EXPECT_NEAR(10.0f * 10.0f / 15.0f, monitor.Limit().Value(), 1e-3f);
+    EXPECT_EQ(0u, Trips());
+}
+
+TEST_F(MeasuredOverTemperatureTest, a_failed_sensor_takes_the_current_away_and_trips_without_the_filter)
+{
+    Run(std::chrono::seconds(1));
+    ASSERT_EQ(0u, Trips());
+    temperature = std::nullopt;
+
+    Run(std::chrono::milliseconds(100));
+
+    EXPECT_NEAR(0.0f, monitor.Limit().Value(), 1e-6f);
+    EXPECT_EQ(1u, Trips());
+}
+
+TEST_F(MeasuredOverTemperatureTest, a_failed_sensor_does_not_fault_a_stopped_drive)
+{
+    state = state_machine::Ready{};
+    temperature = std::nullopt;
+
+    Run(std::chrono::seconds(1));
+
+    EXPECT_NEAR(0.0f, monitor.Limit().Value(), 1e-6f);
+    EXPECT_EQ(0u, Trips());
+}
+
+TEST_F(MeasuredOverTemperatureTest, a_sensor_that_works_again_restores_the_board_limit)
+{
+    temperature = std::nullopt;
+    Run(std::chrono::milliseconds(100));
+    temperature = foc::Celsius{ 25.0f };
+
+    Run(std::chrono::milliseconds(100));
+
+    EXPECT_NEAR(10.0f, monitor.Limit().Value(), 1e-5f);
 }

@@ -2,9 +2,9 @@
 title: "Service: Status LEDs"
 type: design
 status: draft
-version: 0.1.1
+version: 0.2.0
 component: service-leds
-date: 2026-11-26
+date: 2026-12-27
 ---
 
 | Field     | Value                |
@@ -12,9 +12,9 @@ date: 2026-11-26
 | Title     | Service: Status LEDs |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.1.1                |
+| Version   | 0.2.0                |
 | Component | service-leds         |
-| Date      | 2026-11-26           |
+| Date      | 2026-12-27           |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -28,7 +28,7 @@ date: 2026-11-26
 
 ## Responsibilities
 
-A person at the drive has no terminal and no CAN tool. Three LEDs on the board tell them the status at a glance. The LEDs
+A person at the drive has no terminal and no CAN tool. The LEDs on the board tell them the status at a glance. The LEDs
 show whether the firmware runs, whether the motor is being driven and whether the drive is being commissioned. When
 the drive stopped, they show why.
 Requirements: REQ-UI-001, REQ-UI-002, REQ-UI-003.
@@ -36,7 +36,8 @@ Requirements: REQ-UI-001, REQ-UI-002, REQ-UI-003.
 **Is responsible for:**
 - Turning the drive's lifecycle state and its latched fault into one pattern per LED: green (operational), amber
   (warning) and red (failure)
-- Playing the patterns on the three board LEDs from the event loop, from a single 50 ms tick
+- Showing on green what amber shows, on a board without an amber LED
+- Playing the patterns on the board LEDs from the event loop, from a single 50 ms tick
 - Restarting a pattern from its first flash when the pattern changes, so that a new fault class is always read from
   the start
 
@@ -64,6 +65,8 @@ each with an on time and an off time, followed by a pause. All times are whole t
 |--------------|---------|--------|--------|---------|-------------------|
 | Heartbeat    | 1       | 50 ms  | 0      | 1950 ms | 2 s               |
 | Slow blink   | 1       | 500 ms | 500 ms | 0       | 1 s               |
+| Double flash | 2       | 50 ms  | 200 ms | 1500 ms | 2 s               |
+| Fast blink   | 1       | 100 ms | 100 ms | 0       | 200 ms            |
 | Fault code N | N       | 250 ms | 250 ms | 1500 ms | N × 0.5 s + 1.5 s |
 
 The heartbeat keeps the look the firmware has always had: 50 ms on every two seconds.
@@ -81,6 +84,17 @@ The heartbeat keeps the look the firmware has always had: 50 ms on every two sec
 Idle means the drive has no valid calibration, since a drive holding one starts in Ready. Amber therefore asks for
 commissioning. Amber is steady while calibrating because the rotor may then move without a command.
 
+**Board without an amber LED.** The platform states whether the board has an amber LED. Without one, green tells the
+three stopped or commissioning states apart. Every other entry of the table above stays the same.
+
+| State       | Green (operational) | Meaning                                    |
+|-------------|---------------------|--------------------------------------------|
+| Idle        | Double flash        | No valid calibration: commission the drive |
+| Calibrating | Fast blink          | The rotor may move without a command       |
+| Ready       | Heartbeat           | Calibrated and stopped                     |
+
+The fast blink is the only continuous blink of the green LED. It therefore stands out while the rotor may move.
+
 ### Part D — Fault codes
 
 | Flashes | Fault                                                                                |
@@ -94,7 +108,8 @@ commissioning. Amber is steady while calibrating because the rotor may then move
 | 8       | Command timeout                                                                      |
 | steady  | Hardware fault, calibration failed, any code not listed                              |
 
-One flash is not used, so that a lone flash is never mistaken for a heartbeat on the other LED.
+One flash is not used, so that a lone flash is never mistaken for a heartbeat on the other LED. The green double flash
+is five times shorter than a flash of a fault code, and red is off while it plays.
 
 A fault stays in Fault until it is cleared. The red LED is therefore never off while a fault is latched. It either
 flashes its group or is steady. The pause between two groups is at most 1.5 s. The flashing group is the latched
@@ -114,15 +129,16 @@ dispatcher but its own repeating timer.
 
 ### Provided
 
-| Interface | Purpose               | Contract                                                                                                             |
-|-----------|-----------------------|----------------------------------------------------------------------------------------------------------------------|
-| Start     | Starts the indication | Drives the LEDs from the first tick; the three LEDs are configured as outputs and are off when the service goes away |
+| Interface | Purpose               | Contract                                                                                                       |
+|-----------|-----------------------|----------------------------------------------------------------------------------------------------------------|
+| Start     | Starts the indication | Drives the LEDs from the first tick; the LEDs are configured as outputs and are off when the service goes away |
 
 ### Required
 
 | Interface         | Purpose                        | Contract                                |
 |-------------------|--------------------------------|-----------------------------------------|
-| Three output pins | Green, amber, red LEDs         | Set on and off from the event loop only |
+| Output pins       | Green, red, and amber if any   | Set on and off from the event loop only |
+| Amber LED present | Selects the green patterns     | Fixed for the board                     |
 | Status source     | Lifecycle state and fault code | Read once per tick, event loop only     |
 | Repeating timer   | The 50 ms tick                 | Event loop                              |
 
@@ -140,7 +156,8 @@ stateDiagram-v2
     Playing --> Playing : tick, new pattern (restart at tick 0, set the pin)
 ```
 
-Lifecycle states and the indication they select:
+Lifecycle states and the indication they select on a board with an amber LED (Part C gives the green patterns of a board
+without one):
 
 ```mermaid
 stateDiagram-v2
@@ -166,6 +183,8 @@ stateDiagram-v2
 
 ## Sequence Diagrams
 
+A fault on a board with an amber LED. Without one, there is no amber pin to set.
+
 ```mermaid
 sequenceDiagram
     participant T as Tick (50 ms)
@@ -188,6 +207,6 @@ sequenceDiagram
 | Tick        | 50 ms; every time in a pattern is a whole number of ticks                                        |
 | Latency     | One tick between a transition and its indication                                                 |
 | Context     | Event loop only; never the control interrupts                                                    |
-| Memory      | No allocation; three players and the patterns need no heap                                       |
+| Memory      | No allocation; one player per LED, and no heap                                                   |
 | Power off   | All LEDs are off without power; no pattern can express it                                        |
 | Fault codes | Several faults share the motion code 7; the CAN fault code or the fault history tells them apart |

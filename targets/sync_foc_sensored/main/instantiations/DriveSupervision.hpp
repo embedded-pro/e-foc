@@ -38,6 +38,7 @@ namespace application
         foc::Ampere PeakCurrent() const;
 
     private:
+        void SupervisePowerStage();
         void Raise(state_machine::FaultCode code);
         void ApplyCurrentLimit();
         ControlMode& Control() const;
@@ -55,8 +56,11 @@ namespace application
         can::CanCommandTimeout commandTimeout;
         supervision::MotorOverload motorOverload;
         supervision::OverTemperature overTemperature;
+        std::optional<PlatformFactory::PowerStageThermometer> powerStage;
+        supervision::OverTemperature powerStageOverTemperature;
         foc::Ampere overloadLimit;
         foc::Ampere thermalLimit;
+        foc::Ampere powerStageLimit;
         supervision::BusVoltageLimitMonitor busVoltageLimits;
         supervision::PeakCurrent peakCurrent;
     };

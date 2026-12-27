@@ -17,6 +17,7 @@ namespace tool
         std::string_view productName;
         bool hasBootloader;
         bool hasReleasePack;
+        uint32_t slotSize;
     };
 
     enum class PackProblem : uint8_t
@@ -46,9 +47,7 @@ namespace tool
         std::string packMicrocontroller;
     };
 
-    inline constexpr uint32_t stagingCapacity{ 320 * 1024 };
-    inline constexpr uint32_t applicationCapacity{ 320 * 1024 - 64 };
-
+    uint32_t LargestPack();
     std::optional<FirmwareBoard> BoardOfKind(uint8_t kind);
     bool CanBeUpdated(const FirmwareBoard& board);
     PackInspection InspectPack(const std::vector<uint8_t>& bytes, const FirmwareBoard& board);

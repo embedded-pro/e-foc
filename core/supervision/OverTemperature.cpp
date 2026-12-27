@@ -6,10 +6,11 @@
 
 namespace supervision
 {
-    OverTemperature::OverTemperature(foc::Ampere boardLimit, const infra::Function<void(foc::Ampere)>& onLimit, const infra::Function<void(state_machine::FaultCode)>& onFault)
+    OverTemperature::OverTemperature(foc::Ampere boardLimit, const infra::Function<void(foc::Ampere)>& onLimit, const infra::Function<void(state_machine::FaultCode)>& onFault, const Behaviour& behaviour)
         : boardLimit{ boardLimit }
         , onLimit{ onLimit }
         , onFault{ onFault }
+        , behaviour{ behaviour }
         , limit{ boardLimit }
     {}
 
@@ -39,8 +40,10 @@ namespace supervision
             return;
 
         const auto enabled = state_machine::IsOperating(activeDrive().CurrentState());
-        const auto measured = Filtered(temperature());
         const auto current = settings();
+        auto measured = Filtered(temperature());
+        if (!measured.has_value() && behaviour.unknownIsAtLimit)
+            measured = current.limit;
 
         Derate(measured, current);
         Trip(enabled, measured, current);
@@ -85,7 +88,7 @@ namespace supervision
             return;
         }
 
-        const auto settled = enabledFor.Held(true, infra::Now(), tripHoldOff);
+        const auto settled = enabledFor.Held(true, infra::Now(), behaviour.tripHoldOff);
         const auto beyondLimit = measured.has_value() && measured->Value() >= current.limit.Value();
 
         if (enabledFor.ReportOnce(settled && beyondLimit))

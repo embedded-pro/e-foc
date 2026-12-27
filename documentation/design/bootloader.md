@@ -2,9 +2,9 @@
 title: "Bootloader"
 type: design
 status: draft
-version: 0.6.8
+version: 0.7.0
 component: "bootloader"
-date: 2026-11-27
+date: 2026-12-27
 ---
 
 | Field     | Value      |
@@ -12,9 +12,9 @@ date: 2026-11-27
 | Title     | Bootloader |
 | Type      | design     |
 | Status    | draft      |
-| Version   | 0.6.8      |
+| Version   | 0.7.0      |
 | Component | bootloader |
-| Date      | 2026-11-27 |
+| Date      | 2026-12-27 |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -60,20 +60,21 @@ it, and deciding when to download and when to apply it, is the user's, through t
 
 Flash is split into a bootloader region, an application slot and a staging slot. The application runs from
 its slot. The staging slot holds the pack the application received. It is in internal flash where two copies of the
-image fit, and in external flash where they do not. The application and staging slots are 320 KB on every board, and
-no larger. The application erases all of the staging slot before a download starts
+image fit, and in external flash where they do not. The two slots have the same size: 384 KB on a board with external
+staging, 320 KB on every other board. The application erases all of the staging slot before a download starts
 ([service-firmware-upgrade.md](service-firmware-upgrade.md) Part B), so its size bounds that erase. The status journal
 (Part D) is the two erase units after the staging slot. The last 64 bytes of the application slot are the image
 descriptor (Part E).
 
 | Region           | Offset from the start of flash | Size            | Medium                                                                          |
 |------------------|--------------------------------|-----------------|---------------------------------------------------------------------------------|
-| Bootloader       | `0x00000000`                   | 32 KB           | internal flash                                                                  |
-| Application slot | `0x00008000`                   | 320 KB          | internal flash; the last 64 bytes are the image descriptor                      |
-| Staging slot     | after the application slot     | 320 KB          | internal flash the application does not execute from, external flash, or a file |
+| Bootloader       | `0x00000000`                   | 32 or 64 KB     | internal flash                                                                  |
+| Application slot | after the bootloader           | 320 or 384 KB   | internal flash; the last 64 bytes are the image descriptor                      |
+| Staging slot     | after the application slot     | 320 or 384 KB   | internal flash the application does not execute from, external flash, or a file |
 | Journal          | after the staging slot         | two erase units | the medium of the staging slot                                                  |
 
-The reference board and the emulated board are built with this layout today. The emulated board has 4 MB
+The bootloader region is 64 KB on a board with external staging and 32 KB on every other board. The reference board,
+the emulated board and the board with external staging are built with this layout today. The emulated board has 4 MB
 of code RAM. On it, the staging slot is a semihosting staging file and the journal a semihosting journal file. The
 application image is 246 KB on the reference board and 242 KB on the emulated one. A board that does not yet have
 the bootloader is linked standalone from the start of its flash and programmed with a debugger. It carries no
@@ -113,10 +114,36 @@ On the reference board, whose staging slot is in internal flash:
 - On a board with two flash banks the staging slot is the bank the application does not execute from.
   For the same reason, the application programs it without stalling. Bank swapping stays off: the bootloader
   copies the image instead.
-- On a board whose staging slot is external flash, a serial NOR device holds it and the application slot spans
-  the internal flash.
-- A pack may be as large as the staging slot, 327 680 bytes.
-  This is below the 393 216 bytes a can-lite firmware-upgrade transfer can address. The image it carries may fill the application slot less its
+- On a board whose staging slot is external flash, a serial NOR device holds the staging slot and the journal. The
+  staging slot starts at address 0 of the device.
+
+```text
+internal flash, 512 KB                    external flash, 1 MB
+0x00000000 +--------------------------+   0x00000000 +--------------------------+
+           | bootloader        64 KB  |              | staging slot     384 KB  |
+0x00010000 +--------------------------+   0x00060000 +--------------------------+
+           | application slot 384 KB  |              | status journal     8 KB  |
+           |   ...                    |   0x00062000 +--------------------------+
+0x0006FFC0 |   image descriptor 64 B  |              | unused           632 KB  |
+0x00070000 +--------------------------+   0x00100000 +--------------------------+
+           | unused            64 KB  |
+0x00080000 +--------------------------+
+```
+
+- The slots of such a board have the size of the largest pack a can-lite firmware-upgrade transfer can address. A
+  larger application slot could hold an image that no update could deliver.
+- The bootloader of such a board also carries the drivers of the external device and its bus. It takes 34 KB of its
+  64 KB region.
+- A reset does not stop an erase or a program that the external device executes. The bootloader and the application wait
+  for its end before they use the device, for a bounded time.
+- The external device erases a 64 KB block as fast as a 4 KB sector, 20 ms at most. The staging slot is therefore six
+  erase units of 64 KB. The journal is two erase units of 4 KB.
+- An erase or a program of the external device does not stall instruction fetches from internal flash.
+- The staging slot and the journal share one device and one bus. The platform lets only one access run at a time.
+  The device is idle while the drive is Enabled, because its lines run beside the current-sense lines. The one exception is
+  the short read of the staged pack's header at start-up.
+- A pack may be as large as the staging slot: 327 680 bytes, or 393 216 bytes with external staging, the transfer's limit.
+  The image it carries may fill the application slot less its
   descriptor, and the pack's header, signature and image framing less than that. An update installs only an
   image whose pack fits the staging slot.
 - A board whose image is larger than any pack the staging slot holds gets updates only once its image fits.
@@ -142,7 +169,7 @@ components, with exactly one image:
 - The **product name** field holds the **board identification**: `e-foc`, the board and the processor
   part, in the form `e-foc <board> <processor>`. Every
   board has one, with a bootloader or not. It is defined once, in the board's definition in the build. The
-  definition also holds the board kind, the board's name and whether it carries a bootloader. The build generates
+  definition also holds the board kind, the board's name, whether it carries a bootloader and the size of its staging slot. The build generates
   one header from those definitions. The application, the bootloader, the software-in-the-loop harness and the CAN
   Commander read that header. The packer takes the identification from the same definitions, never from a typed
   argument. The library names the field *product name*; the format does not
@@ -280,7 +307,7 @@ hardware watchdogs start only when software starts them, and the application doe
 |-----------------------------|-----------------------------|--------------------------------|------------|
 | Reference board             | internal flash, blocking    | internal flash, blocking       | yes        |
 | Board with two flash banks  | internal flash, one bank    | internal flash, the other bank | planned    |
-| Board with external staging | internal flash              | external flash, blocking       | planned    |
+| Board with external staging | internal flash, blocking    | external flash, blocking       | yes        |
 | Emulated                    | code RAM, refilled at reset | file in the scenario directory | yes        |
 
 The emulated target boots through the bootloader like a board with one. Every software-in-the-loop scenario
@@ -475,8 +502,8 @@ sequenceDiagram
 
 | Constraint           | Value / Description                                                                                                                                                                                                                                                                                                                                                                                                        |
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Bootloader size      | a 32 KB region on every board; 17.1 KB on the reference board. 16 KB of RAM reserved for its stack, where the image's first 2 KB and the signature check live                                                                                                                                                                                                                                                              |
-| Largest pack         | the staging slot, 320 KB on every board; below the 393 216 bytes of the can-lite transfer limit                                                                                                                                                                                                                                                                                                                            |
+| Bootloader size      | a 32 KB region, or 64 KB with external staging; 17.1 KB on the reference board. 16 KB of RAM reserved for its stack, where the image's first 2 KB and the signature check live                                                                                                                                                                                                                                             |
+| Largest pack         | the staging slot: 320 KB, or 384 KB with external staging, the can-lite transfer limit                                                                                                                                                                                                                                                                                                                                     |
 | Largest image        | the application slot less its 64-byte descriptor                                                                                                                                                                                                                                                                                                                                                                           |
 | Check at every reset | one SHA-256 over the image at the application's clock (Part F); on the reference board, 0.74 s from reset to the application's banner, against about 5 s at the reset clock the bootloader ran at before                                                                                                                                                                                                                   |
 | Installation         | erase of the slot sectors the image spans and of the descriptor's sector, then decrypt and write; repeated from the start after any interruption. On the reference board, from Activate to the application's heartbeat for a 265 KB pack, the hardware apply scenario's `[METRIC]` line: 9.5 s, against 29.8 s at the reset clock the bootloader ran at before; programming the slot at the flash's own rate is most of it |
@@ -485,4 +512,4 @@ sequenceDiagram
 | Vector table         | ends before offset 1 KB of the image on every supported processor, where the application header starts                                                                                                                                                                                                                                                                                                                     |
 | Recovery             | a broken application slot with no valid pack needs a debugger                                                                                                                                                                                                                                                                                                                                                              |
 | Keys                 | one ECDSA-P256 key pair and one AES-128 key for every board, written into the bootloader after the link; a public development set and a secret release set                                                                                                                                                                                                                                                                 |
-| Boards               | The reference board and the emulated board; a board with two flash banks and a board with external staging planned                                                                                                                                                                                                                                                                                                         |
+| Boards               | The reference board, the board with external staging and the emulated board; a board with two flash banks planned                                                                                                                                                                                                                                                                                                          |

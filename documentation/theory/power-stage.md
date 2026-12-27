@@ -288,7 +288,8 @@ Sources: `BoardCharacteristics.hpp`, `targets/platform_implementations/ti/implem
 `documentation/design/error-handling.md`, `documentation/design/watchdog.md`.
 
 The table describes the EK-TM4C1294XL control board. The NUCLEO-G474RE checks the bus voltage in software. An analog
-comparator on CUR_TOTAL gives it a hardware over-current trip.
+comparator on CUR_TOTAL gives it a hardware over-current trip. The E-FOC-G474 adds a hardware over-voltage trip at 54 V
+and a trip on the power-good signal of its gate-drive supply.
 
 Three properties of this scheme matter in practice:
 

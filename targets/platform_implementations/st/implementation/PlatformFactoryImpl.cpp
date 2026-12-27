@@ -45,6 +45,8 @@ namespace application
         constexpr float adcToAmpereOffset = BoardCharacteristics::AdcToAmpereOffset(Peripheral::adcReferenceVoltage);
         constexpr float adcToVoltsFactor = BoardCharacteristics::AdcToVoltsFactor(Peripheral::adcReferenceVoltage, Peripheral::adcResolution);
 
+        constexpr std::array<hal::PwmStmBase::BreakSource, 1> overCurrentBreakSources{ { { hal::PwmStmBase::BreakSource::Peripheral::comparator, Peripheral::OvercurrentComparatorIndex } } };
+
         constexpr uint32_t eepromI2cTiming{ 0xf0d42c35 };
 
         BoardProtectionLimits ProtectionLimits()
@@ -79,7 +81,10 @@ namespace application
     PlatformFactoryImpl::HalInitialization::HalInitialization()
     {
         HAL_Init();
+        // Also enables the clock of the power control registers
         Clocks::Initialize();
+        // The USB-C pull-downs out of reset load an encoder input and an LED output
+        HAL_PWREx_DisableUCPDDeadBattery();
     }
 
     PlatformFactoryImpl::TerminalAndTracer::TerminalAndTracer(hal::DmaStm& dma)
@@ -94,7 +99,8 @@ namespace application
             } }
     {}
 
-    PlatformFactoryImpl::OverCurrentTrip::OverCurrentTrip()
+    PlatformFactoryImpl::OverCurrentTrip::OverCurrentTrip(hal::DacStm& dac)
+        : threshold{ Peripheral::overcurrentDacChannel, dac, hal::DigitalToAnalogPinImplStm::internal }
     {
         threshold.Set(Peripheral::overcurrentThresholdCounts);
         comparator.emplace(Peripheral::OvercurrentComparatorIndex, hal::dummyPinStm, hal::dummyPinStm, hal::dummyPinStm, ComparatorConfig());
@@ -166,6 +172,16 @@ namespace application
     hal::GpioPin& PlatformFactoryImpl::FailureLed()
     {
         return Pins::failureLed;
+    }
+
+    bool PlatformFactoryImpl::HasWarningLed() const
+    {
+        return BoardPeripherals::hasWarningLed;
+    }
+
+    std::optional<PlatformFactory::PowerStageThermometer> PlatformFactoryImpl::PowerStageTemperature()
+    {
+        return peripherals->board.PowerStageTemperature();
     }
 
     uint8_t PlatformFactoryImpl::BoardId() const
@@ -299,6 +315,7 @@ namespace application
     void PlatformFactoryImpl::ReconfigurePwm(hal::Hertz baseFrequency, std::chrono::nanoseconds deadTime)
     {
         peripherals->pwm.reset();
+        driven = false;
 
         hal::PwmStm::Config config;
         config.alignment = hal::PwmStm::Alignment::centerAlignedBothCounting;
@@ -306,11 +323,12 @@ namespace application
         config.deadTime.emplace();
         config.deadTime->duration = deadTime;
         config.breakInput.emplace();
-        config.breakInput->activeHigh = true;
+        config.breakInput->activeHigh = BoardPeripherals::gateSupplyFaultLevel;
         config.breakInput->filter = Peripheral::overcurrentBreakFilter;
-        config.breakInput->comparator = Peripheral::OvercurrentComparatorIndex;
+        config.breakInput->sources = infra::MakeRange(overCurrentBreakSources);
+        config.breakInput2 = peripherals->board.OverVoltageBreak();
 
-        peripherals->pwm.emplace(Peripheral::PwmTimerIndex, infra::MakeRange(Peripheral::pwmPhases), config);
+        peripherals->pwm.emplace(Peripheral::PwmTimerIndex, infra::MakeRange(Peripheral::pwmPhases), peripherals->board.GateSupplyPin(), hal::dummyPinStm, config);
         peripherals->pwm->SetBaseFrequency(baseFrequency);
         ClearHardwareTrip();
 
@@ -332,7 +350,9 @@ namespace application
         const auto currentTotal = samples[currentTotalSample];
         const auto powerSupply = samples[powerSupplySample];
 
-        if (HardwareTripLatched() || currentTotal > Peripheral::overcurrentThresholdCounts)
+        if (HardwareTripLatched())
+            ReportHardwareTrip();
+        else if (currentTotal > Peripheral::overcurrentThresholdCounts)
             TripProtection(BoardProtectionReason::overCurrent);
         else if (powerSupply > Peripheral::overvoltageThresholdCounts)
             TripProtection(BoardProtectionReason::overVoltage);
@@ -342,12 +362,21 @@ namespace application
 
     bool PlatformFactoryImpl::HardwareTripLatched()
     {
-        return LL_TIM_IsActiveFlag_BRK(hal::peripheralTimer[Peripheral::PwmTimerIndex - 1]) != 0;
+        return (hal::peripheralTimer[Peripheral::PwmTimerIndex - 1]->SR & (TIM_SR_BIF | TIM_SR_B2IF)) != 0;
+    }
+
+    void PlatformFactoryImpl::ReportHardwareTrip()
+    {
+        const auto overVoltageLatched = LL_TIM_IsActiveFlag_BRK2(hal::peripheralTimer[Peripheral::PwmTimerIndex - 1]) != 0;
+        TripProtection(HardwareTripReason(overVoltageLatched, peripherals->board.GateSupplyFault()));
     }
 
     void PlatformFactoryImpl::ClearHardwareTrip()
     {
-        LL_TIM_ClearFlag_BRK(hal::peripheralTimer[Peripheral::PwmTimerIndex - 1]);
+        auto timer = hal::peripheralTimer[Peripheral::PwmTimerIndex - 1];
+
+        LL_TIM_ClearFlag_BRK(timer);
+        LL_TIM_ClearFlag_BRK2(timer);
     }
 
     void PlatformFactoryImpl::TripProtection(BoardProtectionReason reason)
@@ -455,7 +484,10 @@ namespace application
 
     void PlatformFactoryImpl::ThreePhasePwmOutput(const foc::PhasePwmDutyCycles& dutyPhases)
     {
-        if (protectionTripped || HardwareTripLatched())
+        if (protectionTripped || (driven && HardwareTripLatched()))
+            return;
+
+        if (!driven && !BeginDrive())
             return;
 
         const auto readable = foc::KeepLowSideShuntsReadable(dutyPhases, Peripheral::maxReadableDuty, Peripheral::maxDuty);
@@ -468,9 +500,27 @@ namespace application
             CutPowerStage();
     }
 
+    // A trip that came and went while the bridge was stopped is stale; one whose condition holds latches again
+    bool PlatformFactoryImpl::BeginDrive()
+    {
+        ClearHardwareTrip();
+
+        if (HardwareTripLatched())
+        {
+            ReportHardwareTrip();
+            return false;
+        }
+
+        driven = true;
+        return true;
+    }
+
     void PlatformFactoryImpl::Start()
     {
-        if (protectionTripped || HardwareTripLatched())
+        if (protectionTripped || (driven && HardwareTripLatched()))
+            return;
+
+        if (!driven && !BeginDrive())
             return;
 
         peripherals->pwm->Start(hal::DutyCycle::FromPercent(1), hal::DutyCycle::FromPercent(1), hal::DutyCycle::FromPercent(1));
@@ -485,8 +535,10 @@ namespace application
         peripherals->pwm->Stop();
         shuntReadout.ClearSlopes();
 
-        if (HardwareTripLatched())
-            TripProtection(BoardProtectionReason::overCurrent);
+        if (driven && HardwareTripLatched())
+            ReportHardwareTrip();
+
+        driven = false;
 
         ClearHardwareTrip();
         protectionTripped = false;
@@ -547,6 +599,11 @@ namespace application
         return peripherals->eeprom;
     }
 
+    std::optional<services::FirmwareStaging> PlatformFactoryImpl::Staging()
+    {
+        return peripherals->board.Staging();
+    }
+
     void PlatformFactoryImpl::RegisterBoardProtection(const infra::Function<void(PlatformFactory::BoardProtectionReason)>& onProtection)
     {
         onFaultCallback = onProtection;
@@ -554,7 +611,11 @@ namespace application
 
     PlatformFactory::BoardProtectionState PlatformFactoryImpl::BoardProtectionStatus()
     {
-        return EvaluateBoardProtection(protectionTripped, HardwareTripLatched(), ProtectionLimits(), [this]()
+        // The stop cannot clear a latch whose condition still held then
+        if (!driven)
+            ClearHardwareTrip();
+
+        return EvaluateBoardProtection(protectionTripped, HardwareTripLatched() || peripherals->board.GateSupplyFault(), ProtectionLimits(), [this]()
             {
                 return PowerSupplyVoltage();
             });

@@ -131,3 +131,32 @@ TEST(LedPatternsTest, amber_follows_the_state)
     EXPECT_EQ(services::LedPattern::Off(), amber(services::LedLifecycle::enabled));
     EXPECT_EQ(services::LedPattern::Off(), amber(services::LedLifecycle::fault));
 }
+
+TEST(LedPatternsTest, without_an_amber_led_green_flashes_twice_every_2_s_when_the_drive_is_not_calibrated)
+{
+    const auto patterns = services::PatternsFor({ services::LedLifecycle::idle, FaultCode::none }, services::AmberLed::absent);
+
+    EXPECT_EQ("#....#" + std::string(34, '.') + "#", Render(patterns.green, 41));
+    EXPECT_EQ(services::LedPattern::Off(), patterns.amber);
+}
+
+TEST(LedPatternsTest, without_an_amber_led_green_blinks_fast_while_the_drive_calibrates)
+{
+    const auto patterns = services::PatternsFor({ services::LedLifecycle::calibrating, FaultCode::none }, services::AmberLed::absent);
+
+    EXPECT_EQ("##..##..", Render(patterns.green, 8));
+    EXPECT_EQ(services::LedPattern::Off(), patterns.amber);
+}
+
+TEST(LedPatternsTest, the_other_states_look_the_same_without_an_amber_led)
+{
+    for (auto lifecycle : { services::LedLifecycle::ready, services::LedLifecycle::enabled, services::LedLifecycle::fault })
+    {
+        const services::LedStatus status{ lifecycle, FaultCode::overvoltage };
+        const auto with = services::PatternsFor(status, services::AmberLed::fitted);
+        const auto without = services::PatternsFor(status, services::AmberLed::absent);
+
+        EXPECT_EQ(with.green, without.green);
+        EXPECT_EQ(with.red, without.red);
+    }
+}

@@ -20,6 +20,15 @@ namespace application
         return math::Abs(a.Value()) > bound || math::Abs(b.Value()) > bound || math::Abs(c.Value()) > bound;
     }
 
+    // Over-current and the gate supply share a latch; an over-current is gone once the gates are off.
+    constexpr PlatformFactory::BoardProtectionReason HardwareTripReason(bool overVoltageLatched, bool gateSupplyFault)
+    {
+        if (overVoltageLatched)
+            return PlatformFactory::BoardProtectionReason::overVoltage;
+
+        return gateSupplyFault ? PlatformFactory::BoardProtectionReason::underVoltage : PlatformFactory::BoardProtectionReason::overCurrent;
+    }
+
     // Event-loop context only: readBusVoltage may block, and it is skipped while a latch already decides the answer.
     template<typename ReadBusVoltage>
     PlatformFactory::BoardProtectionState EvaluateBoardProtection(bool overCurrentLatched, bool pwmFaultLatched, const BoardProtectionLimits& limits, ReadBusVoltage&& readBusVoltage)

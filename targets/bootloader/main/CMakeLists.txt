@@ -43,6 +43,15 @@ if(TARGET_MCU_VENDOR STREQUAL "ti")
         HARDWARE_CLOCKS_HEADER="targets/platform_implementations/ti/${E_FOC_TARGET_BOARD}/Clocks.hpp"
     )
     e_foc_ti_target_linker_scripts(e_foc.bootloader.main BOOTLOADER)
+elseif(TARGET_MCU_VENDOR STREQUAL "st")
+    # Not halst_target_bringup: its fault tracer prints, and the bootloader has no output
+    target_link_libraries(e_foc.bootloader.main PRIVATE
+        $<TARGET_OBJECTS:hal_st.bringup>
+        $<TARGET_OBJECTS:hal.cortex_m.runtime>
+        hal.cortex_m
+        hal_st.synchronous_stm32fxxx
+    )
+    e_foc_st_target_linker_scripts(e_foc.bootloader.main BOOTLOADER)
 elseif(E_FOC_TARGET_PLATFORM STREQUAL "qemu")
     target_link_libraries(e_foc.bootloader.main PRIVATE hal.qemu.semihosting_cortex)
     e_foc_link_qemu_runtime(e_foc.bootloader.main)

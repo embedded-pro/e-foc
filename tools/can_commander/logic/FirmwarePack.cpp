@@ -1,4 +1,5 @@
 #include "tools/can_commander/logic/FirmwarePack.hpp"
+#include "bootloader/ImageFormat.hpp"
 #include "generated/Boards.hpp"
 #include "infra/util/Crc.hpp"
 #include "upgrade/staging/UpgradePackCheck.hpp"
@@ -17,7 +18,7 @@ namespace tool
         constexpr FirmwareBoard Described(const e_foc::boards::Board& board)
         {
             const bool releasePack = board.bootloader && board.kind != e_foc::boards::emulated.kind;
-            return FirmwareBoard{ board.kind, board.name, board.microcontroller, board.identification, board.bootloader, releasePack };
+            return FirmwareBoard{ board.kind, board.name, board.microcontroller, board.identification, board.bootloader, releasePack, board.slotSize };
         }
 
         constexpr auto boards = []()
@@ -51,11 +52,11 @@ namespace tool
             words >> project >> inspection.packBoard >> inspection.packMicrocontroller;
         }
 
-        std::optional<PackProblem> SizeProblem(const std::vector<uint8_t>& bytes)
+        std::optional<PackProblem> SizeProblem(const std::vector<uint8_t>& bytes, const FirmwareBoard& board)
         {
             if (bytes.size() < application::minimumUpgradePackSize)
                 return PackProblem::tooSmall;
-            if (bytes.size() > stagingCapacity)
+            if (bytes.size() > board.slotSize)
                 return PackProblem::tooLarge;
             return std::nullopt;
         }
@@ -76,6 +77,11 @@ namespace tool
         return *board;
     }
 
+    uint32_t LargestPack()
+    {
+        return std::ranges::max(boards, {}, &FirmwareBoard::slotSize).slotSize;
+    }
+
     bool CanBeUpdated(const FirmwareBoard& board)
     {
         return board.hasBootloader;
@@ -86,7 +92,7 @@ namespace tool
         PackInspection inspection;
         if (!CanBeUpdated(board))
             return PackInspection{ std::nullopt, PackProblem::boardHasNoBootloader, {}, {} };
-        if (const auto problem = SizeProblem(bytes); problem.has_value())
+        if (const auto problem = SizeProblem(bytes, board); problem.has_value())
             return PackInspection{ std::nullopt, *problem, {}, {} };
 
         application::StagedPackHeader header{};
@@ -103,7 +109,7 @@ namespace tool
             return inspection;
         }
 
-        const auto version = ReadAt(bytes, header.epilogue.headerLength, header.image) ? application::CheckStagedPackHeader(header, { infra::BoundedConstString{ board.productName.data(), board.productName.size() }, "app", applicationCapacity, static_cast<uint32_t>(bytes.size()) }) : std::nullopt;
+        const auto version = ReadAt(bytes, header.epilogue.headerLength, header.image) ? application::CheckStagedPackHeader(header, { infra::BoundedConstString{ board.productName.data(), board.productName.size() }, "app", board.slotSize - bootloader::imageDescriptorSize, static_cast<uint32_t>(bytes.size()) }) : std::nullopt;
         if (!version.has_value())
         {
             inspection.problem = PackProblem::notAnApplication;
@@ -123,7 +129,7 @@ namespace tool
             case PackProblem::tooSmall:
                 return "The file is too small to be an upgrade pack.";
             case PackProblem::tooLarge:
-                return "The pack is larger than the controller's 320 KB staging slot.";
+                return std::format("The pack is larger than the controller's {} KB staging slot.", board.slotSize / 1024);
             case PackProblem::notAPack:
                 return "The file is not an e-foc upgrade pack.";
             case PackProblem::unknownHeaderVersion:
