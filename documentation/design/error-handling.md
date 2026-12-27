@@ -147,7 +147,14 @@ Otherwise the answer is *clear*. A latched trip answers without reading the bus.
   again. The over-current and gate-supply trips share the first. When that latch is set, the platform reads the gate
   supply: a supply out of range is the reason, otherwise it is an over-current, which disappears when the gates turn
   off. It reports the reason at the next current sample, at most one control period after the trip.
+  A gate supply that is back in range before that sample is reported as an over-current.
   The query answers *asserted* also while the gate supply is out of range, because no reading of the bus shows it.
+
+  A condition can latch a trip while the bridge is stopped: a dip of the supply takes the gate supply with it. The
+  first start or duty command after a stop, and the query while the bridge is stopped, therefore clear the latches. A
+  condition that holds latches again at once. The platform then reports it as a fault at a start and leaves the gates
+  off, so a start is never refused in silence. A fault can be cleared as soon as its condition is gone. This applies
+  to the over-current trip of the section above as well.
 - **Emulated target** — reports the real status of the simulated board protection, driven by the
   plant's over-current, overvoltage and undervoltage trip levels.
 - **No protection wired** — the platform does not wire board protection, so there is no condition to observe.

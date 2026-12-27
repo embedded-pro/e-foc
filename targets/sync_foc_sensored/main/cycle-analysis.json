@@ -9,6 +9,8 @@
   "cold_calls": [
     "PlatformFactoryImpl::TripOverCurrent",
     "PlatformFactoryImpl::TripProtection",
+    "PlatformFactoryImpl::ReportHardwareTrip",
+    "PlatformFactoryImpl::BeginDrive",
     "^application::CutPowerStage",
     "^assert_failed$",
     "^ADC_Disable$",

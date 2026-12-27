@@ -38,7 +38,6 @@ namespace bootloader
         : slotFlash(slotRegion.size() / FLASH_PAGE_SIZE, FLASH_PAGE_SIZE, slotRegion)
     {
         HAL_Init();
-        __HAL_RCC_PWR_CLK_ENABLE();
         ConfigureDefaultClockNucleoG474xxx();
         staging.emplace(packRegion, journalRegion);
     }

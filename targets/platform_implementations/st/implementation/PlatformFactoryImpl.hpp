@@ -155,6 +155,8 @@ namespace application
         void ConfigureSamplingTrigger();
         void MonitorBoard(hal::AdcMultiChannel::Samples samples);
         void TripProtection(BoardProtectionReason reason);
+        bool BeginDrive();
+        void ReportHardwareTrip();
         static bool HardwareTripLatched();
         static void ClearHardwareTrip();
 
@@ -181,12 +183,11 @@ namespace application
 
         struct OverCurrentTrip
         {
-            OverCurrentTrip();
+            explicit OverCurrentTrip(hal::DacStm& dac);
 
             static hal::ComparatorBaseStm::Config ComparatorConfig();
 
-            hal::DacStm dac{ Peripheral::OvercurrentDacIndex };
-            hal::DigitalToAnalogPinImplStm threshold{ Peripheral::overcurrentDacChannel, dac, hal::DigitalToAnalogPinImplStm::internal };
+            hal::DigitalToAnalogPinImplStm threshold;
             // The current sampling owns the input pin, which stays analog for both
             std::optional<hal::SynchronousComparatorStm> comparator;
         };
@@ -204,10 +205,11 @@ namespace application
             hal::SynchronousAdcStm powerSupplyAdc;
             EepromI2cStm eepromI2c;
             drivers::Eeprom24xx eeprom{ eepromI2c, drivers::Eeprom24xx::Config{} };
-            BoardPeripherals board;
 
             std::optional<AdcPhaseCurrentMeasurementImpl<PhaseCurrentAdc>> phaseCurrentAdc;
-            OverCurrentTrip overCurrentTrip;
+            hal::DacStm tripThresholds{ Peripheral::OvercurrentDacIndex };
+            OverCurrentTrip overCurrentTrip{ tripThresholds };
+            BoardPeripherals board{ tripThresholds };
             std::optional<hal::PwmStm> pwm;
             std::optional<QuadratureEncoderDecoratorImpl<hal::SynchronousQuadratureEncoderStm>> encoder;
             std::optional<services::MonitoredCanImpl<hal::FdCanStm::WithMaxRxBuffer<Resources::canReceiveBufferSize>>> canBus;
@@ -228,6 +230,8 @@ namespace application
         infra::ExecutionTimeStatistics controlLoopMetrics;
         PlatformDiagnostics diagnostics{ controlLoopMetrics };
         volatile bool protectionTripped{ false };
+        // From the first duty command or start to the stop
+        volatile bool driven{ false };
         foc::LowSideShuntReadout shuntReadout{ Peripheral::maxReadableDuty };
         infra::BoundedString::WithStorage<Resources::faultStatusSize> faultStatusString;
         hal::Hertz pwmBaseFrequency{ 20000 };

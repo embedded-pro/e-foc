@@ -72,3 +72,21 @@ TEST(TestExceedsOverCurrent, any_phase_beyond_the_limit_in_either_direction_exce
     EXPECT_TRUE(application::ExceedsOverCurrent(foc::Ampere{ 0.0f }, foc::Ampere{ -6.7f }, foc::Ampere{ 0.0f }, limit));
     EXPECT_TRUE(application::ExceedsOverCurrent(foc::Ampere{ 0.0f }, foc::Ampere{ 0.0f }, foc::Ampere{ 7.0f }, limit));
 }
+
+TEST(HardwareTripReasonTest, the_over_voltage_latch_names_over_voltage_whatever_the_gate_supply)
+{
+    using Reason = application::PlatformFactory::BoardProtectionReason;
+
+    EXPECT_EQ(Reason::overVoltage, application::HardwareTripReason(true, false));
+    EXPECT_EQ(Reason::overVoltage, application::HardwareTripReason(true, true));
+}
+
+TEST(HardwareTripReasonTest, a_gate_supply_out_of_range_is_an_under_voltage)
+{
+    EXPECT_EQ(application::PlatformFactory::BoardProtectionReason::underVoltage, application::HardwareTripReason(false, true));
+}
+
+TEST(HardwareTripReasonTest, a_trip_without_another_reason_is_an_over_current)
+{
+    EXPECT_EQ(application::PlatformFactory::BoardProtectionReason::overCurrent, application::HardwareTripReason(false, false));
+}

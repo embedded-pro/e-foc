@@ -24,6 +24,25 @@ namespace application
         }
     }
 
+    BoardPeripherals::BoardPeripherals(hal::DacStm& tripThresholds)
+        : overVoltageTrip{ tripThresholds }
+    {}
+
+    std::optional<hal::PwmStmBase::BreakInput> BoardPeripherals::OverVoltageBreak() const
+    {
+        return overVoltageTrip.Break();
+    }
+
+    hal::GpioPinStm& BoardPeripherals::GateSupplyPin()
+    {
+        return gateSupplyGood;
+    }
+
+    bool BoardPeripherals::GateSupplyFault() const
+    {
+        return gateSupplyGood.Get() == gateSupplyFaultLevel;
+    }
+
     std::optional<services::FirmwareStaging> BoardPeripherals::Staging()
     {
         if (pack.NumberOfSectors() == 0)
