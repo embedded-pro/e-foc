@@ -2,6 +2,7 @@
 
 #include <array>
 #include <optional>
+#include BOARD_STAGING_HEADER
 #include HARDWARE_PINS_AND_PERIPHERALS_HEADER
 #include MOTOR_BOARD_CHARACTERISTICS_HEADER
 #include "can-lite/core/MonitoredCan.hpp"
@@ -80,6 +81,7 @@ namespace application
         ResetCause GetResetCause() const override;
         infra::BoundedConstString FaultStatus() const override;
         PlatformDiagnostics& Diagnostics() override;
+        std::optional<services::FirmwareStaging> Staging() override;
         std::optional<std::reference_wrapper<drivers::EncoderIndex>> EncoderIndexChannel() override;
 
         void PhaseCurrentsReady(const infra::Function<void(foc::PhaseCurrents currentPhases)>& onDone) override;
@@ -200,6 +202,7 @@ namespace application
             hal::SynchronousAdcStm powerSupplyAdc;
             EepromI2cStm eepromI2c;
             drivers::Eeprom24xx eeprom{ eepromI2c, drivers::Eeprom24xx::Config{} };
+            BoardStaging staging;
 
             std::optional<AdcPhaseCurrentMeasurementImpl<PhaseCurrentAdc>> phaseCurrentAdc;
             OverCurrentTrip overCurrentTrip;

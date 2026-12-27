@@ -363,7 +363,7 @@ These are never used directly by the FOC core or services — only by the PAL co
 
 ### 8. Bootloader
 
-A single-stage bootloader sits at the start of flash, ahead of the application, on the reference board and the emulated board today. Boards with room for two images get it later ([design](../design/bootloader.md)). At every reset it checks the application slot against
+A single-stage bootloader sits at the start of flash, ahead of the application, on the reference board, the integrated drive board and the emulated board today. Boards with room for two images get it later ([design](../design/bootloader.md)). At every reset it checks the application slot against
 its image descriptor and starts it. When the application has staged a firmware pack and the user has applied it, the
 bootloader first verifies the pack's ECDSA-P256 signature and board. It then decrypts the pack with AES-128-CTR and
 installs it. An image built for another board is refused before anything is erased. The image names its target, and the
@@ -384,7 +384,7 @@ flowchart LR
 |-----------------------------|-----------------------|-----------------------|
 | Reference board             | internal flash        | yes                   |
 | Board with two flash banks  | the second flash bank | planned               |
-| Board with external staging | external flash        | planned               |
+| Board with external staging | external flash        | yes                   |
 | Emulated                    | file in the scenario  | application side only |
 
 ---

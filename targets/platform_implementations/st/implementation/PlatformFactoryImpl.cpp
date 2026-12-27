@@ -553,6 +553,11 @@ namespace application
         return peripherals->eeprom;
     }
 
+    std::optional<services::FirmwareStaging> PlatformFactoryImpl::Staging()
+    {
+        return peripherals->staging.Staging();
+    }
+
     void PlatformFactoryImpl::RegisterBoardProtection(const infra::Function<void(PlatformFactory::BoardProtectionReason)>& onProtection)
     {
         onFaultCallback = onProtection;

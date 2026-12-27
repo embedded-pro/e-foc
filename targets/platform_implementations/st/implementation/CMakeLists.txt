@@ -22,11 +22,13 @@ target_link_libraries(e_foc.platform_abstraction_${E_FOC_TARGET_PLATFORM} PUBLIC
 
 target_compile_definitions(e_foc.platform_abstraction_${E_FOC_TARGET_PLATFORM} PUBLIC
     HARDWARE_PINS_AND_PERIPHERALS_HEADER="targets/platform_implementations/${E_FOC_TARGET_PLATFORM}/${E_FOC_ST_PIN_MAP}/PinsAndPeripherals.hpp"
+    BOARD_STAGING_HEADER="targets/platform_implementations/${E_FOC_TARGET_PLATFORM}/${E_FOC_TARGET_BOARD}/BoardStaging.hpp"
 )
 
 target_sources(e_foc.platform_abstraction_${E_FOC_TARGET_PLATFORM} PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/../../error_handling_cortex_m/FaultHandler.cpp
     ${CMAKE_CURRENT_LIST_DIR}/../${E_FOC_ST_PIN_MAP}/PinsAndPeripherals.cpp
+    ${E_FOC_ST_BOARD_SOURCES}
     AdcTriggeredByPwmStm.hpp
     CutPowerStage.cpp
     PlatformFactoryImpl.cpp

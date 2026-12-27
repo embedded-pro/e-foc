@@ -360,7 +360,7 @@ QEMU_SIL_ELF=build/qemu-foc-sensored/targets/sync_foc_sensored/main/RelWithDebIn
 - The development key set `targets/bootloader/keys/development.keys` is public: CI, dry runs and local builds
   inject it. The release set is the only secret, `BOOTLOADER_KEYS_RELEASE` (base64), injected by the release only
   (`bootloader.md` Part G).
-- On a board with a bootloader (EK-TM4C1294XL), `sync_foc_sensored` links into the application slot. The build
+- On a board with a bootloader (EK-TM4C1294XL, E-FOC-G474), `sync_foc_sensored` links into the application slot. The build
   stamps its image descriptor with `emil_bootloader_image_descriptor` and `application.bootloader_image`. A debugger
   programs two images: `e_foc.bootloader.main.hex` and `e_foc.sync_foc_sensored.main.hex`. `hardware_test` links
   standalone at the start of flash on every board and replaces the bootloader.

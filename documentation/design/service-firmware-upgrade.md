@@ -275,7 +275,7 @@ staging 7, unknown 0. Kind 4 was a board whose support was dropped, and is never
 |------------------------------|------------------------------------------------------------------|-------|---------------|
 | Reference board              | internal flash, staging region of [bootloader.md](bootloader.md) | 128 B | 327 680 B     |
 | Emulated                     | a staging file in the scenario directory                         | 256 B | 327 680 B     |
-| Board with external staging  | serial NOR flash (planned)                                       | 256 B | 393 216 B     |
+| Board with external staging  | serial NOR flash                                                 | 256 B | 393 216 B     |
 | Board with no bootloader yet | none until it has a bootloader                                   | —     | 0             |
 
 A board without a staging slot still answers the category: Begin with *InvalidSize*, Verify with
@@ -464,4 +464,4 @@ sequenceDiagram
 | NVM writes          | refused with *busy* while a pack is received                                                                                                         |
 | One pack per node   | a second Begin while one is received is answered *Busy*; a Begin while one is staged replaces it                                                     |
 | Target              | a pack names one board and one processor part; any other is refused at Verify                                                                        |
-| Boards              | The reference board and the emulated target; other boards once they have a bootloader                                                                |
+| Boards              | The reference board, the board with external staging and the emulated target; other boards once they have a bootloader                               |

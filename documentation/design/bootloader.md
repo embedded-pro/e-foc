@@ -68,12 +68,13 @@ descriptor (Part E).
 
 | Region           | Offset from the start of flash | Size            | Medium                                                                          |
 |------------------|--------------------------------|-----------------|---------------------------------------------------------------------------------|
-| Bootloader       | `0x00000000`                   | 32 KB           | internal flash                                                                  |
-| Application slot | `0x00008000`                   | 320 or 384 KB   | internal flash; the last 64 bytes are the image descriptor                      |
+| Bootloader       | `0x00000000`                   | 32 or 64 KB     | internal flash                                                                  |
+| Application slot | after the bootloader           | 320 or 384 KB   | internal flash; the last 64 bytes are the image descriptor                      |
 | Staging slot     | after the application slot     | 320 or 384 KB   | internal flash the application does not execute from, external flash, or a file |
 | Journal          | after the staging slot         | two erase units | the medium of the staging slot                                                  |
 
-The reference board and the emulated board are built with this layout today. The emulated board has 4 MB
+The bootloader region is 64 KB on a board with external staging and 32 KB on every other board. The reference board,
+the emulated board and the board with external staging are built with this layout today. The emulated board has 4 MB
 of code RAM. On it, the staging slot is a semihosting staging file and the journal a semihosting journal file. The
 application image is 246 KB on the reference board and 242 KB on the emulated one. A board that does not yet have
 the bootloader is linked standalone from the start of its flash and programmed with a debugger. It carries no
@@ -114,23 +115,27 @@ On the reference board, whose staging slot is in internal flash:
   For the same reason, the application programs it without stalling. Bank swapping stays off: the bootloader
   copies the image instead.
 - On a board whose staging slot is external flash, a serial NOR device holds the staging slot and the journal. The
-  offsets of the table do not apply to them: the staging slot starts at address 0 of the device.
+  staging slot starts at address 0 of the device.
 
 ```text
 internal flash, 512 KB                    external flash, 1 MB
 0x00000000 +--------------------------+   0x00000000 +--------------------------+
-           | bootloader        32 KB  |              | staging slot     384 KB  |
-0x00008000 +--------------------------+   0x00060000 +--------------------------+
+           | bootloader        64 KB  |              | staging slot     384 KB  |
+0x00010000 +--------------------------+   0x00060000 +--------------------------+
            | application slot 384 KB  |              | status journal     8 KB  |
            |   ...                    |   0x00062000 +--------------------------+
-0x00067FC0 |   image descriptor 64 B  |              | unused           632 KB  |
-0x00068000 +--------------------------+   0x00100000 +--------------------------+
-           | unused            96 KB  |
+0x0006FFC0 |   image descriptor 64 B  |              | unused           632 KB  |
+0x00070000 +--------------------------+   0x00100000 +--------------------------+
+           | unused            64 KB  |
 0x00080000 +--------------------------+
 ```
 
 - The slots of such a board have the size of the largest pack a can-lite firmware-upgrade transfer can address. A
   larger application slot could hold an image that no update could deliver.
+- The bootloader of such a board also carries the drivers of the external device and its bus. It takes 34 KB of its
+  64 KB region.
+- A reset does not stop an erase or a program that the external device executes. The bootloader and the application wait
+  for its end before they use the device, for a bounded time.
 - The external device erases a 64 KB block as fast as a 4 KB sector, 20 ms at most. The staging slot is therefore six
   erase units of 64 KB. The journal is two erase units of 4 KB.
 - An erase or a program of the external device does not stall instruction fetches from internal flash.
@@ -302,7 +307,7 @@ hardware watchdogs start only when software starts them, and the application doe
 |-----------------------------|-----------------------------|--------------------------------|------------|
 | Reference board             | internal flash, blocking    | internal flash, blocking       | yes        |
 | Board with two flash banks  | internal flash, one bank    | internal flash, the other bank | planned    |
-| Board with external staging | internal flash              | external flash, blocking       | planned    |
+| Board with external staging | internal flash, blocking    | external flash, blocking       | yes        |
 | Emulated                    | code RAM, refilled at reset | file in the scenario directory | yes        |
 
 The emulated target boots through the bootloader like a board with one. Every software-in-the-loop scenario
@@ -497,7 +502,7 @@ sequenceDiagram
 
 | Constraint           | Value / Description                                                                                                                                                                                                                                                                                                                                                                                                        |
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Bootloader size      | a 32 KB region on every board; 17.1 KB on the reference board. 16 KB of RAM reserved for its stack, where the image's first 2 KB and the signature check live                                                                                                                                                                                                                                                              |
+| Bootloader size      | a 32 KB region, or 64 KB with external staging; 17.1 KB on the reference board. 16 KB of RAM reserved for its stack, where the image's first 2 KB and the signature check live                                                                                                                                                                                                                                                              |
 | Largest pack         | the staging slot: 320 KB, or 384 KB with external staging, the can-lite transfer limit                                                                                                                                                                                                                                                                                                                                     |
 | Largest image        | the application slot less its 64-byte descriptor                                                                                                                                                                                                                                                                                                                                                                           |
 | Check at every reset | one SHA-256 over the image at the application's clock (Part F); on the reference board, 0.74 s from reset to the application's banner, against about 5 s at the reset clock the bootloader ran at before                                                                                                                                                                                                                   |
@@ -507,4 +512,4 @@ sequenceDiagram
 | Vector table         | ends before offset 1 KB of the image on every supported processor, where the application header starts                                                                                                                                                                                                                                                                                                                     |
 | Recovery             | a broken application slot with no valid pack needs a debugger                                                                                                                                                                                                                                                                                                                                                              |
 | Keys                 | one ECDSA-P256 key pair and one AES-128 key for every board, written into the bootloader after the link; a public development set and a secret release set                                                                                                                                                                                                                                                                 |
-| Boards               | The reference board and the emulated board; a board with two flash banks and a board with external staging planned                                                                                                                                                                                                                                                                                                         |
+| Boards               | The reference board, the board with external staging and the emulated board; a board with two flash banks planned                                                                                                                                                                                                                                                                                                          |

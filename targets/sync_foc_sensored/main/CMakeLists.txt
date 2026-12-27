@@ -18,7 +18,7 @@ target_sources(e_foc.sync_foc_sensored.main PRIVATE
 )
 
 if(TARGET_MCU_VENDOR STREQUAL "st")
-    e_foc_st_target_linker_scripts(e_foc.sync_foc_sensored.main)
+    e_foc_st_target_linker_scripts(e_foc.sync_foc_sensored.main APPLICATION)
     halst_target_bringup(e_foc.sync_foc_sensored.main)
 elseif(TARGET_MCU_VENDOR STREQUAL "ti")
     e_foc_ti_target_linker_scripts(e_foc.sync_foc_sensored.main APPLICATION)

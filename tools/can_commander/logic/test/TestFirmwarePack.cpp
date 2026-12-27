@@ -70,7 +70,7 @@ TEST(FirmwarePack, only_boards_with_a_bootloader_can_be_updated)
     EXPECT_FALSE(CanBeUpdated(Board(2)));
     EXPECT_FALSE(CanBeUpdated(Board(3)));
     EXPECT_FALSE(CanBeUpdated(Board(6)));
-    EXPECT_FALSE(CanBeUpdated(Board(7)));
+    EXPECT_TRUE(CanBeUpdated(Board(7)));
 }
 
 TEST(FirmwarePack, a_pack_for_the_board_is_offered_with_its_version_and_crc)
@@ -109,7 +109,19 @@ TEST(FirmwarePack, a_board_without_a_bootloader_is_offered_nothing)
 TEST(FirmwarePack, a_file_too_small_or_too_large_for_the_staging_slot_is_refused)
 {
     EXPECT_EQ(PackProblem::tooSmall, InspectPack(std::vector<uint8_t>(100, 0), Board(1)).problem);
-    EXPECT_EQ(PackProblem::tooLarge, InspectPack(std::vector<uint8_t>(stagingCapacity + 1, 0), Board(1)).problem);
+    EXPECT_EQ(PackProblem::tooLarge, InspectPack(std::vector<uint8_t>(Board(1).slotSize + 1, 0), Board(1)).problem);
+}
+
+TEST(FirmwarePack, each_board_has_its_own_slot_size)
+{
+    const std::vector<uint8_t> bytes(320 * 1024 + 1, 0);
+
+    const auto refused = InspectPack(bytes, Board(1));
+    EXPECT_EQ(PackProblem::tooLarge, refused.problem);
+    EXPECT_EQ("The pack is larger than the controller's 320 KB staging slot.", DescribePackProblem(refused, Board(1)));
+    EXPECT_EQ(PackProblem::notAPack, InspectPack(bytes, Board(7)).problem);
+    EXPECT_EQ("The pack is larger than the controller's 384 KB staging slot.", DescribePackProblem(InspectPack(std::vector<uint8_t>(384 * 1024 + 1, 0), Board(7)), Board(7)));
+    EXPECT_EQ(384 * 1024, LargestPack());
 }
 
 TEST(FirmwarePack, a_file_without_the_pack_magic_is_not_a_pack)
@@ -133,7 +145,7 @@ TEST(FirmwarePack, a_pack_without_a_release_version_or_with_an_image_too_large_i
     PackShape unversioned;
     unversioned.productVersion = "development";
     PackShape oversized;
-    oversized.imageSize = applicationCapacity + 4;
+    oversized.imageSize = Board(1).slotSize - 60;
 
     EXPECT_EQ(PackProblem::notAnApplication, InspectPack(MakePack(unversioned), Board(1)).problem);
     EXPECT_EQ(PackProblem::tooLarge, InspectPack(MakePack(oversized), Board(1)).problem);

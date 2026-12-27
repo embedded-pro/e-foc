@@ -47,7 +47,7 @@ namespace tool
             if (!file.open(QIODevice::ReadOnly))
                 return std::nullopt;
 
-            const auto bytes = file.read(static_cast<qint64>(stagingCapacity) + 1);
+            const auto bytes = file.read(static_cast<qint64>(LargestPack()) + 1);
             const auto* data = reinterpret_cast<const uint8_t*>(bytes.constData());
             return std::vector<uint8_t>{ data, data + bytes.size() };
         }

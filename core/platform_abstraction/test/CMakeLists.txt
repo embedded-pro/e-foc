@@ -6,6 +6,8 @@ target_link_libraries(e_foc.platform_abstraction_test PUBLIC
     gmock_main
     e_foc.platform_abstraction
     can_lite.test_util
+    hal.synchronous_interfaces_test_doubles
+    infra.event_test_helper
     infra.timer_test_helper
     e_foc.drivers_mock
 )
@@ -15,6 +17,7 @@ target_sources(e_foc.platform_abstraction_test PRIVATE
     TestBoardProtection.cpp
     TestDecimatingThreePhaseInverter.cpp
     TestEncoderZero.cpp
+    TestFlashOnSynchronousFlash.cpp
     TestLowSideShuntWindow.cpp
     TestQuadratureEncoderDecorator.cpp
 )

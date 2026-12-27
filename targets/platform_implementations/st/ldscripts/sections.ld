@@ -1,7 +1,7 @@
 __stack = ORIGIN(RAM) + LENGTH(RAM);
 _estack = __stack;
 
-__Main_Stack_Size = 1024;
+__Main_Stack_Size = DEFINED(__Reserved_Stack_Size) ? __Reserved_Stack_Size : 1024;
 PROVIDE(_Main_Stack_Size = __Main_Stack_Size);
 
 __Main_Stack_Limit = __stack - __Main_Stack_Size;
@@ -14,15 +14,20 @@ EXTERN(__isr_vectors)
 
 ENTRY(Reset_Handler)
 
+REGION_ALIAS("REGION_TEXT", FLASH);
+
 SECTIONS
 {
     .isr_vector : ALIGN(4)
     {
         FILL(0xFF)
 
+        _text = .;
         KEEP(*(.isr_vector))
         *(.after_vectors .after_vectors.*)
     } >FLASH
+
+    INCLUDE image_sections.ld
 
     .inits : ALIGN(4)
     {
@@ -51,7 +56,6 @@ SECTIONS
 
     .text : ALIGN(4)
     {
-        _text = .;
         *(.text .text.*)
 
         KEEP(*(.eh_frame*))

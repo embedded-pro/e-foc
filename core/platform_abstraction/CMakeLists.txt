@@ -29,6 +29,8 @@ target_sources(e_foc.platform_abstraction PRIVATE
     DecimatingThreePhaseInverter.hpp
     DecimatingThreePhaseInverter.cpp
     EncoderZero.hpp
+    FlashOnSynchronousFlash.cpp
+    FlashOnSynchronousFlash.hpp
     NoEncoderIndex.hpp
     LowSideShuntWindow.hpp
     PlatformDiagnostics.hpp
