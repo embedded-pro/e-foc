@@ -79,6 +79,12 @@ namespace application
     PlatformFactoryImpl::HalInitialization::HalInitialization()
     {
         HAL_Init();
+
+        // The voltage scaling in the clock set-up and the pull-down below write registers that need this clock
+        __HAL_RCC_PWR_CLK_ENABLE();
+        // The USB-C pull-downs out of reset load an encoder input and an LED output
+        HAL_PWREx_DisableUCPDDeadBattery();
+
         Clocks::Initialize();
     }
 
