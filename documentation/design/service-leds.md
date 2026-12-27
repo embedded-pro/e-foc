@@ -129,8 +129,8 @@ dispatcher but its own repeating timer.
 
 ### Provided
 
-| Interface | Purpose               | Contract                                                                                                             |
-|-----------|-----------------------|----------------------------------------------------------------------------------------------------------------------|
+| Interface | Purpose               | Contract                                                                                                       |
+|-----------|-----------------------|----------------------------------------------------------------------------------------------------------------|
 | Start     | Starts the indication | Drives the LEDs from the first tick; the LEDs are configured as outputs and are off when the service goes away |
 
 ### Required

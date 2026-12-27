@@ -24,6 +24,16 @@ namespace services
             return LedPattern::Flashes(1, 10, 10, 0);
         }
 
+        LedPattern DoubleFlash()
+        {
+            return LedPattern::Flashes(2, 1, 4, 30);
+        }
+
+        LedPattern FastBlink()
+        {
+            return LedPattern::Flashes(1, 2, 2, 0);
+        }
+
         LedPattern FaultCodeFlashes(uint8_t count)
         {
             return LedPattern::Flashes(count, flashTicks, flashTicks, faultPauseTicks);
@@ -64,6 +74,19 @@ namespace services
             return lifecycle == LedLifecycle::enabled ? LedPattern::Steady() : Heartbeat();
         }
 
+        LedPattern GreenWithoutAmberFor(LedLifecycle lifecycle)
+        {
+            switch (lifecycle)
+            {
+                case LedLifecycle::idle:
+                    return DoubleFlash();
+                case LedLifecycle::calibrating:
+                    return FastBlink();
+                default:
+                    return GreenFor(lifecycle);
+            }
+        }
+
         LedPattern AmberFor(LedLifecycle lifecycle)
         {
             switch (lifecycle)
@@ -78,9 +101,11 @@ namespace services
         }
     }
 
-    LedPatterns PatternsFor(const LedStatus& status)
+    LedPatterns PatternsFor(const LedStatus& status, AmberLed amberLed)
     {
         const auto red = status.lifecycle == LedLifecycle::fault ? RedFor(status.fault) : LedPattern::Off();
+        if (amberLed == AmberLed::absent)
+            return LedPatterns{ GreenWithoutAmberFor(status.lifecycle), LedPattern::Off(), red };
         return LedPatterns{ GreenFor(status.lifecycle), AmberFor(status.lifecycle), red };
     }
 }

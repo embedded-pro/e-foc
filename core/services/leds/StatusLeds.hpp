@@ -13,12 +13,13 @@ namespace services
     public:
         static constexpr std::chrono::milliseconds tickPeriod{ 50 };
 
-        StatusLeds(hal::GpioPin& green, hal::GpioPin& amber, hal::GpioPin& red, const LedStatusSource& source);
+        StatusLeds(hal::GpioPin& green, hal::GpioPin& amber, hal::GpioPin& red, const LedStatusSource& source, AmberLed amberLed = AmberLed::fitted);
 
     private:
         void Refresh();
 
         const LedStatusSource& source;
+        AmberLed amberLed;
         LedPatternPlayer green;
         LedPatternPlayer amber;
         LedPatternPlayer red;

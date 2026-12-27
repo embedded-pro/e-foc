@@ -72,6 +72,13 @@ namespace application
             unknown,
         };
 
+        struct PowerStageThermometer
+        {
+            drivers::Thermometer& thermometer;
+            foc::Celsius deratingStart;
+            foc::Celsius limit;
+        };
+
         virtual void ConfigureAdcAndPwm(hal::Hertz baseFrequency, std::chrono::nanoseconds deadTime, SampleAndHold sampleAndHold) = 0;
 
         virtual drivers::DeadTimeLoss InverterDeadTimeLoss([[maybe_unused]] std::chrono::nanoseconds deadTime) const
@@ -111,6 +118,16 @@ namespace application
         virtual infra::BoundedConstString FaultStatus() const = 0;
 
         virtual std::optional<services::FirmwareStaging> Staging()
+        {
+            return std::nullopt;
+        }
+
+        virtual bool HasWarningLed() const
+        {
+            return true;
+        }
+
+        virtual std::optional<PowerStageThermometer> PowerStageTemperature()
         {
             return std::nullopt;
         }

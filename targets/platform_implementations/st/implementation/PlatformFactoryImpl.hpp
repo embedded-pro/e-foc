@@ -2,7 +2,7 @@
 
 #include <array>
 #include <optional>
-#include BOARD_STAGING_HEADER
+#include BOARD_PERIPHERALS_HEADER
 #include HARDWARE_PINS_AND_PERIPHERALS_HEADER
 #include MOTOR_BOARD_CHARACTERISTICS_HEADER
 #include "can-lite/core/MonitoredCan.hpp"
@@ -69,6 +69,8 @@ namespace application
         hal::GpioPin& OperationalLed() override;
         hal::GpioPin& WarningLed() override;
         hal::GpioPin& FailureLed() override;
+        bool HasWarningLed() const override;
+        std::optional<PowerStageThermometer> PowerStageTemperature() override;
         uint8_t BoardId() const override;
         BoardKind GetBoardKind() const override;
         hal::Hertz SystemClock() const override;
@@ -202,7 +204,7 @@ namespace application
             hal::SynchronousAdcStm powerSupplyAdc;
             EepromI2cStm eepromI2c;
             drivers::Eeprom24xx eeprom{ eepromI2c, drivers::Eeprom24xx::Config{} };
-            BoardStaging staging;
+            BoardPeripherals board;
 
             std::optional<AdcPhaseCurrentMeasurementImpl<PhaseCurrentAdc>> phaseCurrentAdc;
             OverCurrentTrip overCurrentTrip;

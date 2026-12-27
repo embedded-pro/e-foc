@@ -21,7 +21,7 @@
 
 - id: REQ-UI-003
   title: The status LEDs show commissioning activity and a missing calibration
-  status: draft
+  status: implemented
   verification: unit
   shall: >
     On every board the status LEDs shall show that the drive calibrates, because the rotor may

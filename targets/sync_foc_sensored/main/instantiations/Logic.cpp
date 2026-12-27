@@ -9,7 +9,7 @@ namespace application
         : hardware{ hardware }
         , boardId{ hardware.BoardId() }
         , ledStatus{ controlMode }
-        , statusLeds{ hardware.OperationalLed(), hardware.WarningLed(), hardware.FailureLed(), ledStatus }
+        , statusLeds{ hardware.OperationalLed(), hardware.WarningLed(), hardware.FailureLed(), ledStatus, hardware.HasWarningLed() ? services::AmberLed::fitted : services::AmberLed::absent }
         , vdc{ hardware.PowerSupplyVoltage() }
         , storage{ hardware.Eeprom() }
         , inverter{ hardware }

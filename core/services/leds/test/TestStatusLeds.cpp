@@ -120,3 +120,16 @@ TEST_F(StatusLedsTest, clearing_the_fault_puts_red_out)
 
     EXPECT_FALSE(red.GetStubState());
 }
+
+TEST_F(StatusLedsTest, a_board_without_an_amber_led_shows_the_calibration_on_green)
+{
+    hal::GpioPinStub onlyGreen;
+    hal::GpioPinStub unused;
+    hal::GpioPinStub onlyRed;
+    source.status.lifecycle = services::LedLifecycle::calibrating;
+
+    services::StatusLeds ledsWithoutAmber{ onlyGreen, unused, onlyRed, source, services::AmberLed::absent };
+
+    EXPECT_EQ("##..##..", Sample(onlyGreen, 8));
+    EXPECT_FALSE(unused.GetStubState());
+}

@@ -50,8 +50,20 @@ namespace application
             {
                 Raise(code);
             } }
+        , powerStage{ hardware.PowerStageTemperature() }
+        , powerStageOverTemperature{ hardware.MaxCurrentSupported(), [this](foc::Ampere limit)
+            {
+                powerStageLimit = limit;
+                ApplyCurrentLimit();
+            },
+            [this](state_machine::FaultCode code)
+            {
+                Raise(code);
+            },
+            supervision::OverTemperature::sensed }
         , overloadLimit{ hardware.MaxCurrentSupported() }
         , thermalLimit{ hardware.MaxCurrentSupported() }
+        , powerStageLimit{ hardware.MaxCurrentSupported() }
         , busVoltageLimits{ [this](state_machine::FaultCode code)
             {
                 Raise(code);
@@ -92,6 +104,7 @@ namespace application
             {
                 return supervision::OverTemperatureSettingsFrom(Control().Config());
             });
+        SupervisePowerStage();
         busVoltageLimits.Attach([this]() -> const state_machine::FocStateMachineBase&
             {
                 return Control().Drive().ActiveStateMachine();
@@ -103,6 +116,25 @@ namespace application
         commandTimeout.Enable([this]()
             {
                 return std::chrono::duration_cast<infra::Duration>(std::chrono::duration<float>(Control().Config().limits.commandTimeout));
+            });
+    }
+
+    void DriveSupervision::SupervisePowerStage()
+    {
+        if (!powerStage)
+            return;
+
+        powerStageOverTemperature.Attach([this]() -> const state_machine::FocStateMachineBase&
+            {
+                return Control().Drive().ActiveStateMachine();
+            },
+            [this]()
+            {
+                return powerStage->thermometer.Temperature();
+            });
+        powerStageOverTemperature.Enable([this]()
+            {
+                return supervision::OverTemperature::Settings{ powerStage->limit, foc::Celsius{ powerStage->limit.Value() - powerStage->deratingStart.Value() } };
             });
     }
 
@@ -201,7 +233,7 @@ namespace application
 
     void DriveSupervision::ApplyCurrentLimit()
     {
-        const auto limit = foc::Ampere{ std::min(overloadLimit.Value(), thermalLimit.Value()) };
+        const auto limit = foc::Ampere{ std::min({ overloadLimit.Value(), thermalLimit.Value(), powerStageLimit.Value() }) };
         hardware.Tracer().Trace() << "[PRT] Current limit " << limit.Value() << " A";
         Control().Commands().LimitCurrent(limit);
     }

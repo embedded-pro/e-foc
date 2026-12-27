@@ -32,6 +32,8 @@ target_sources(e_foc.platform_abstraction PRIVATE
     FlashOnSynchronousFlash.cpp
     FlashOnSynchronousFlash.hpp
     NoEncoderIndex.hpp
+    NtcThermistor.cpp
+    NtcThermistor.hpp
     LowSideShuntWindow.hpp
     PlatformDiagnostics.hpp
     PlatformDiagnostics.cpp

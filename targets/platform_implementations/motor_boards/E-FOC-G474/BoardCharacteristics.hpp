@@ -18,6 +18,9 @@ namespace application
         static constexpr float overcurrentThresholdAmps{ 6.6f };
         static constexpr float maxCurrentSupportedAmps{ ratedCurrentAmps };
         static_assert(maxCurrentSupportedAmps < overcurrentThresholdAmps);
+        // The sensor reads up to 48 K below the hottest junction: full rating needs 71 °C, and 77 °C means 125 °C
+        static constexpr float powerStageDeratingStartCelsius{ 71.0f };
+        static constexpr float powerStageLimitCelsius{ 77.0f };
         // Above this duty the low-side window at the PWM centre is too short for a shunt to read.
         static constexpr uint32_t maxReadableDutyPercent{ 70 };
         // The bootstrap charges only while the low side conducts, so no leg stays at full duty.

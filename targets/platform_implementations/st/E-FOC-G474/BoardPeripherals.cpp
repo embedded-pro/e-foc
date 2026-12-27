@@ -1,6 +1,7 @@
-#include "targets/platform_implementations/st/E-FOC-G474/BoardStaging.hpp"
+#include "targets/platform_implementations/st/E-FOC-G474/BoardPeripherals.hpp"
 #include "bootloader/ImageFormat.hpp"
 #include "generated/Boards.hpp"
+#include MOTOR_BOARD_CHARACTERISTICS_HEADER
 #include <cstdint>
 
 extern "C"
@@ -23,7 +24,7 @@ namespace application
         }
     }
 
-    std::optional<services::FirmwareStaging> BoardStaging::Staging()
+    std::optional<services::FirmwareStaging> BoardPeripherals::Staging()
     {
         if (pack.NumberOfSectors() == 0)
             return std::nullopt;
@@ -32,17 +33,22 @@ namespace application
         return services::FirmwareStaging{ pack, journal, e_foc::board.identification, slotSize - bootloader::imageDescriptorSize, ExternalFlash::pageSize };
     }
 
-    uint32_t BoardStaging::PackBlocks()
+    std::optional<PlatformFactory::PowerStageThermometer> BoardPeripherals::PowerStageTemperature()
+    {
+        return PlatformFactory::PowerStageThermometer{ powerStageNtc, foc::Celsius{ BoardCharacteristics::powerStageDeratingStartCelsius }, foc::Celsius{ BoardCharacteristics::powerStageLimitCelsius } };
+    }
+
+    uint32_t BoardPeripherals::PackBlocks()
     {
         return Address(__staging_slot_end) / ExternalFlash::blockSize;
     }
 
-    uint32_t BoardStaging::JournalSector()
+    uint32_t BoardPeripherals::JournalSector()
     {
         return Address(__status_journal_start) / ExternalFlash::sectorSize;
     }
 
-    uint32_t BoardStaging::JournalSectors()
+    uint32_t BoardPeripherals::JournalSectors()
     {
         return (Address(__status_journal_end) - Address(__status_journal_start)) / ExternalFlash::sectorSize;
     }

@@ -60,7 +60,7 @@
 
 - id: REQ-PRO-007
   title: The power stage is protected from overheating
-  status: draft
+  status: implemented
   verification: [unit, inspection]
   shall: >
     On a board that measures its power-stage temperature, the drive shall derate the current

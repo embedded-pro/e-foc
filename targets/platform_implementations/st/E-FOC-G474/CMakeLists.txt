@@ -36,8 +36,9 @@ target_link_libraries(e_foc.platform_abstraction_${E_FOC_TARGET_BOARD} INTERFACE
 
 target_sources(e_foc.platform_abstraction_${E_FOC_TARGET_BOARD} INTERFACE
     ../NUCLEO-G474RE/PinsAndPeripherals.hpp
-    BoardStaging.hpp
+    BoardPeripherals.hpp
+    PowerStageNtc.hpp
 )
 
 set_property(GLOBAL PROPERTY E_FOC_BOOTLOADER_LDSCRIPTS "${CMAKE_CURRENT_LIST_DIR}/ldscripts")
-set(E_FOC_ST_BOARD_SOURCES "${CMAKE_CURRENT_LIST_DIR}/BoardStaging.cpp" PARENT_SCOPE)
+set(E_FOC_ST_BOARD_SOURCES "${CMAKE_CURRENT_LIST_DIR}/BoardPeripherals.cpp" "${CMAKE_CURRENT_LIST_DIR}/PowerStageNtc.cpp" PARENT_SCOPE)

@@ -28,9 +28,21 @@ namespace supervision
             foc::Celsius margin;
         };
 
+        struct Behaviour
+        {
+            infra::Duration tripHoldOff;
+            // An unknown temperature counts as the limit, at once
+            bool unknownIsAtLimit;
+        };
+
+        // An estimate is stale after an enable, and is unknown in some modes
+        static constexpr Behaviour estimated{ tripHoldOff, false };
+        // A measurement is current at any time and unknown only when its sensor failed
+        static constexpr Behaviour sensed{ infra::Duration::zero(), true };
+
         using Temperature = infra::Function<std::optional<foc::Celsius>()>;
 
-        OverTemperature(foc::Ampere boardLimit, const infra::Function<void(foc::Ampere)>& onLimit, const infra::Function<void(state_machine::FaultCode)>& onFault);
+        OverTemperature(foc::Ampere boardLimit, const infra::Function<void(foc::Ampere)>& onLimit, const infra::Function<void(state_machine::FaultCode)>& onFault, const Behaviour& behaviour = estimated);
 
         void Enable(const infra::Function<Settings()>& settings);
         void Attach(const infra::Function<const state_machine::FocStateMachineBase&()>& activeDrive, const Temperature& temperature);
@@ -46,6 +58,7 @@ namespace supervision
         foc::Ampere boardLimit;
         infra::Function<void(foc::Ampere)> onLimit;
         infra::Function<void(state_machine::FaultCode)> onFault;
+        Behaviour behaviour;
         infra::Function<const state_machine::FocStateMachineBase&()> activeDrive;
         Temperature temperature;
         infra::Function<Settings()> settings;

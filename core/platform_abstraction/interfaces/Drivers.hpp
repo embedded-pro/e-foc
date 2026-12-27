@@ -6,6 +6,7 @@
 #include "hal/synchronous_interfaces/SynchronousPwm.hpp"
 #include "infra/util/Function.hpp"
 #include <chrono>
+#include <optional>
 
 namespace drivers
 {
@@ -36,6 +37,16 @@ namespace drivers
         virtual void ArmIndex() = 0;
         // Polled from the phase-current interrupt; true once a pulse has passed since ArmIndex
         virtual bool IndexSeen() = 0;
+    };
+
+    class Thermometer
+    {
+    protected:
+        ~Thermometer() = default;
+
+    public:
+        // Event-loop context only: may block. Empty when the sensor failed
+        virtual std::optional<foc::Celsius> Temperature() = 0;
     };
 
     class ThreePhasePowerStage

@@ -19,5 +19,6 @@ target_sources(e_foc.platform_abstraction_test PRIVATE
     TestEncoderZero.cpp
     TestFlashOnSynchronousFlash.cpp
     TestLowSideShuntWindow.cpp
+    TestNtcThermistor.cpp
     TestQuadratureEncoderDecorator.cpp
 )

@@ -174,6 +174,16 @@ namespace application
         return Pins::failureLed;
     }
 
+    bool PlatformFactoryImpl::HasWarningLed() const
+    {
+        return BoardPeripherals::hasWarningLed;
+    }
+
+    std::optional<PlatformFactory::PowerStageThermometer> PlatformFactoryImpl::PowerStageTemperature()
+    {
+        return peripherals->board.PowerStageTemperature();
+    }
+
     uint8_t PlatformFactoryImpl::BoardId() const
     {
         return boardId;
@@ -555,7 +565,7 @@ namespace application
 
     std::optional<services::FirmwareStaging> PlatformFactoryImpl::Staging()
     {
-        return peripherals->staging.Staging();
+        return peripherals->board.Staging();
     }
 
     void PlatformFactoryImpl::RegisterBoardProtection(const infra::Function<void(PlatformFactory::BoardProtectionReason)>& onProtection)

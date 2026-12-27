@@ -539,7 +539,7 @@ raises it.
 | Interface     | Purpose                                                                                                                                                                      | Contract                                                                               |
 |---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------|
 | Fault         | Reports a stall, an encoder loss, a missing phase, an overspeed, a following error, a position-limit violation, an over-temperature or a bus outside its limits to its owner | At most once per enable and watch; called from the event loop, never from an interrupt |
-| Current limit | Hands the overload model's current limit to its owner (Part I)                                                                                                               | Called from the event loop when the limit changes                                      |
+| Current limit | Hands the lowest of the three current limits to its owner (Parts I, K and N)                                                                                                 | Called from the event loop when the limit changes                                      |
 
 ### Required
 
