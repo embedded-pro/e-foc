@@ -4,8 +4,8 @@
   verification: unit
   shall: >
     The drive shall keep its green status LED off while it has no power, flash it briefly and
-    rarely while the firmware runs without driving the motor, light it steadily while the drive
-    is enabled, and keep it off while the drive is in Fault.
+    rarely while the drive is calibrated and stopped, light it steadily while the drive is
+    enabled, and keep it off while the drive is in Fault.
 
 - id: REQ-UI-002
   title: A latched fault is shown on the red LED with a code per fault class
@@ -20,10 +20,10 @@
     steadily. The LED shall be off when there is no fault.
 
 - id: REQ-UI-003
-  title: The warning LED shows commissioning activity and a missing calibration
-  status: implemented
+  title: The status LEDs show commissioning activity and a missing calibration
+  status: draft
   verification: unit
   shall: >
-    The drive shall light the amber status LED steadily while it calibrates, because the rotor
-    may then move on its own, blink it slowly while the drive holds no valid calibration, and
-    keep it off in every other state.
+    On every board the status LEDs shall show that the drive calibrates, because the rotor may
+    then move on its own, and that the drive holds no valid calibration, each with an indication
+    distinct from that of every other state.

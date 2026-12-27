@@ -2,9 +2,9 @@
 title: "Service: Firmware Upgrade"
 type: design
 status: draft
-version: 0.3.15
+version: 0.4.0
 component: "service-firmware-upgrade"
-date: 2026-11-27
+date: 2026-12-27
 ---
 
 | Field     | Value                     |
@@ -12,9 +12,9 @@ date: 2026-11-27
 | Title     | Service: Firmware Upgrade |
 | Type      | design                    |
 | Status    | draft                     |
-| Version   | 0.3.15                    |
+| Version   | 0.4.0                     |
 | Component | service-firmware-upgrade  |
-| Date      | 2026-11-27                |
+| Date      | 2026-12-27                |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -107,7 +107,7 @@ erased:
 | No pack is being erased for or received                                             | *Busy*        |
 | The drive is stopped: Idle or Ready; never Enabled, Calibrating or Fault            | *Busy*        |
 | No asynchronous work is outstanding: no command pending, no NVM operation in flight | *Busy*        |
-| The size is at least one pack header and at most the staging slot, 320 KB           | *InvalidSize* |
+| The size is at least one pack header and at most the staging slot (Part I)          | *InvalidSize* |
 | The board has a staging slot                                                        | *InvalidSize* |
 
 *Busy* covers the drive's state as well as a transfer in progress, as the *busy* category error does for the
@@ -118,7 +118,8 @@ An accepted Begin first erases the status journal, which discards a pack that wa
 the entire staging slot, one sector per event-loop turn, and only then answers. Each sector is read back after its
 erase, a chunk per turn. A byte that does not read erased ends the download. The flash drivers report no error of
 their own, so the read-back is how the service sees a failed erase. The download therefore starts on a slot
-that is known to be erased: 20 sectors on the reference board, whatever the pack's size. The answer carries the
+that is known to be erased, whatever the pack's size: 20 sectors on the reference board, six blocks of 64 KB on a board
+with external staging. The answer carries the
 page size, the number of bytes the service collects before it programs them. The page size is 128 on the reference board
 and 256 on the emulated board (Part I).
 
@@ -236,6 +237,10 @@ them as the NVM design describes ([service-nvm.md](service-nvm.md), version chec
   erase of about 17 ms. The design bounds that silence at 1 s. This is one heartbeat interval
   and a third of the 3 s after which a client reports the node offline. The hardware apply scenario's `[METRIC]` line,
   Begin to answer, measures it.
+- **External staging.** An erase of the external device does not stall instruction fetches. The journal erase blocks the
+  event loop for 40 ms at most, within the watchdog's expiry. The eight erases of the slot and the journal
+  ([bootloader.md](bootloader.md) Part A) take 0.16 s at most, and the read-back of the slot comes on top. By 4 KB
+  sector, the erases alone would take about 1.3 s and break the 1 s bound.
 - **Real time.** The drive is stopped while a pack is received, so no power-stage output depends on the control interrupt
   during a stall. No code is added to the control interrupt or the outer loop.
 
@@ -261,8 +266,8 @@ The firmware answers the staged-version parameters (0xB5–0xB7) from the versio
 At start-up the service reads the staged pack's header back in the background. A staged-version query that
 arrives before this read ends is answered when it ends, never with zero for a staged pack. A second
 staged-version query while one waits is answered *busy*. An abort while a query waits answers it with 0.0.0.
-Board kinds are numbers: 1 is the reference board, 2 and 3 further boards, emulated 5, unknown 0. Kind 4 was
-a board whose support was dropped, and is never reused.
+Board kinds are numbers: 1 is the reference board, 2 and 3 further boards, emulated 5, virtual 6, the board with external
+staging 7, unknown 0. Kind 4 was a board whose support was dropped, and is never reused.
 
 ### Part I — per board
 
@@ -270,6 +275,7 @@ a board whose support was dropped, and is never reused.
 |------------------------------|------------------------------------------------------------------|-------|---------------|
 | Reference board              | internal flash, staging region of [bootloader.md](bootloader.md) | 128 B | 327 680 B     |
 | Emulated                     | a staging file in the scenario directory                         | 256 B | 327 680 B     |
+| Board with external staging  | serial NOR flash (planned)                                       | 256 B | 393 216 B     |
 | Board with no bootloader yet | none until it has a bootloader                                   | —     | 0             |
 
 A board without a staging slot still answers the category: Begin with *InvalidSize*, Verify with
@@ -449,8 +455,8 @@ sequenceDiagram
 |---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Who starts          | the user, for the download and for the apply, each separately; the service never starts either itself                                                |
 | When                | Begin and Activate only in Idle or Ready with nothing outstanding                                                                                    |
-| Pack size           | at most the staging slot, 320 KB (327 680 bytes), below the 393 216 bytes the transfer can address                                                   |
-| Throughput          | one block in flight; about 2–3 KB/s, so a full 320 KB pack downloads in two to three minutes                                                         |
+| Pack size           | at most the staging slot: 327 680 bytes, or 393 216 bytes with external staging, the most the transfer can address                                   |
+| Throughput          | one block in flight; about 2–3 KB/s, so a full pack downloads in two to three minutes (320 KB) or up to four (384 KB)                                |
 | Begin answer        | after the journal and the whole staging slot are erased, a sector per event-loop turn                                                                |
 | Inactivity deadline | 30 s after the last accepted command while a pack is received, the service's own; none for a staged pack                                             |
 | Flash stall         | one sector erase or one page program per event-loop turn; from Begin to its answer the node is silent, 0.68 s on the reference board and at most 1 s |

@@ -2,9 +2,9 @@
 title: "Error Handling Design"
 type: design
 status: stable
-version: 1.3.2
+version: 1.4.0
 component: "error-handling"
-date: 2026-12-24
+date: 2026-12-27
 ---
 
 | Field     | Value                 |
@@ -12,9 +12,9 @@ date: 2026-12-24
 | Title     | Error Handling Design |
 | Type      | design                |
 | Status    | stable                |
-| Version   | 1.3.2                 |
+| Version   | 1.4.0                 |
 | Component | error-handling        |
-| Date      | 2026-12-24            |
+| Date      | 2026-12-27            |
 
 ---
 
@@ -129,7 +129,25 @@ Otherwise the answer is *clear*. A latched trip answers without reading the bus.
   By design, the sense amplifier's 1.5 µs filter and a 0.4 µs digital filter reject switching noise. These delays are
   not measured yet. The trip sees current that flows from the bus to ground: motoring current and shoot-through.
   Current that flows back into the bus reads below mid-scale, so the per-sample check alone covers it. The bus-voltage
-  checks stay in software.
+  checks stay in software, except on a board with the trips below.
+- **Software-check protection with three hardware trips** — a board can add two trips to the over-current trip above.
+  All three act on the same fault input of the power stage and turn every gate off without software:
+
+  | Trip         | Condition                                             | Reported as   |
+  |--------------|-------------------------------------------------------|---------------|
+  | Over-current | Total current above the software check's threshold    | Over-current  |
+  | Over-voltage | Bus voltage above the software check's threshold      | Over-voltage  |
+  | Gate supply  | The gate-drive supply reports that it is out of range | Under-voltage |
+
+  The over-voltage threshold lies below the voltage at which the board's surge clamp starts to conduct. The software
+  check of the bus voltage keeps the same threshold and stays as a second path. The gate-supply trip exists because a
+  sagging gate supply leaves the transistors half on. Under-voltage names it best, and no new fault code is needed.
+
+  The fault input keeps one latch for all three, so the platform finds the reason when it reports the trip. It reads
+  the live conditions in this order: gate supply, bus voltage. A trip with neither condition present is an
+  over-current, the only one of the three that disappears at once when the gates turn off. The platform reads the
+  conditions at the next current sample, at most one control period after the trip.
+  The query answers *asserted* also while the gate supply is out of range, because no reading of the bus shows it.
 - **Emulated target** — reports the real status of the simulated board protection, driven by the
   plant's over-current, overvoltage and undervoltage trip levels.
 - **No protection wired** — the platform does not wire board protection, so there is no condition to observe.

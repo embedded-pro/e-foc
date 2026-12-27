@@ -2,9 +2,9 @@
 title: "e-foc System Architecture"
 type: architecture
 status: draft
-version: 0.4.0
+version: 0.5.0
 component: system
-date: 2026-11-09
+date: 2026-12-27
 ---
 
 | Field     | Value                     |
@@ -12,9 +12,9 @@ date: 2026-11-09
 | Title     | e-foc System Architecture |
 | Type      | architecture              |
 | Status    | draft                     |
-| Version   | 0.4.0                     |
+| Version   | 0.5.0                     |
 | Component | system                    |
-| Date      | 2026-11-09                |
+| Date      | 2026-12-27                |
 
 > **Note — Architecture-level document**: This document describes *what the system is and why it is structured this way*. Code must follow the architecture, not the opposite. Logical component and interface names are the vocabulary of architecture and belong here. What must be avoided: source file paths, implementation class names (e.g. `FooImpl`), and code-level algorithmic details.
 >
@@ -284,6 +284,16 @@ Each platform also states the electrical facts of its board, which the control l
 |---------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Maximum current supported | The largest phase current the loops may command (`MaxCurrentSupported`). It is the board's rated current: above it the supply collapses or the bus-total trip cuts the bridge, and the winding never sees what the loop asked for.                                                                            |
 | Encoder phase inversion   | True when the encoder counts against the phase order A-B-C. Inverting channel A restores the electrical direction; a wrong direction makes torque commands hold the rotor instead of turning it. It is a build-time board setting today and is the natural candidate for a persisted configuration parameter. |
+| Hardware trips            | The conditions that turn the gates off without software: over-current, and on some boards over-voltage and gate-supply loss ([design](../design/error-handling.md)). |
+| Power-stage temperature   | Whether the board has a sensor, and the two temperatures between which the current limit falls to zero ([design](../design/fault-supervision.md) Part N). |
+| Amber LED                 | Whether the board has one. Without it, the green LED shows the commissioning states ([design](../design/service-leds.md) Part C). |
+
+**Integrated drive board.** The planned board with external staging carries the controller, the power stage and a serial
+NOR flash on one circuit board. It is a board of its own, with its own board kind, build and release assets. The
+pin assignment is that of the plug-in controller board of the same processor family. The two do not share images: the
+bus-voltage scale and the trips differ. It has a power-stage temperature sensor, an over-voltage trip and a gate-supply
+trip. Hall sensors, digital I/O and analog inputs are on the board, but the firmware does not use
+them. The digital outputs stay off.
 
 ```mermaid
 graph LR

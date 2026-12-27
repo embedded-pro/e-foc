@@ -57,3 +57,13 @@
     The drive shall record, for each new fault, its code, the power-up count, the time since
     power-up, the control mode, the bus voltage and the peak torque current, keep the eight newest
     records across power cycles until the operator clears them, and make them readable over CAN.
+
+- id: REQ-PRO-007
+  title: The power stage is protected from overheating
+  status: draft
+  verification: [unit, inspection]
+  shall: >
+    On a board that measures its power-stage temperature, the drive shall derate the current
+    linearly to zero over the board's derating span, in every control mode, and enter Fault with
+    overtemperature at the board's temperature limit while Enabled. A failed temperature sensor
+    shall count as a temperature at the limit.

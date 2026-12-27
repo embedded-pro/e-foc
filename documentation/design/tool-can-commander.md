@@ -2,9 +2,9 @@
 title: "CAN Commander Design"
 type: design
 status: draft
-version: 0.25.4
+version: 0.26.0
 component: "tool-can-commander"
-date: 2026-12-24
+date: 2026-12-27
 ---
 
 | Field     | Value                |
@@ -12,9 +12,9 @@ date: 2026-12-24
 | Title     | CAN Commander Design |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.25.4               |
+| Version   | 0.26.0               |
 | Component | tool-can-commander   |
-| Date      | 2026-12-24           |
+| Date      | 2026-12-27           |
 
 ---
 
@@ -553,7 +553,8 @@ nothing more.
   records for the asset, as the self-upgrade checks its installer. A file that does not match is deleted.
   Every pack, downloaded or opened, is read before it is offered, as the controller checks it
   ([service-firmware-upgrade.md](service-firmware-upgrade.md) Part D). The tool checks its magic, its header
-  version, and a size the staging slot holds (320 KB). The product name must be the board identification of
+  version, and a size that the staging slot of the node's board holds. The size of each board's slot is part of the
+  board definitions. The product name must be the board identification of
   the board the node reports, which names that board ([bootloader.md](bootloader.md) Part B). The product
   version must be three numbers from 0 to 255. One application image must end the pack.
   The tool knows every board's identification from the same header the firmware is built with. A pack for
@@ -568,7 +569,7 @@ nothing more.
   Otherwise each says why. A motor in fault is cleared first. The controller enforces the same
   rule and answers *Busy* to a request that arrives while it runs.
 - **Download.** A confirmation names the motor and the version. It says that the motor stays stopped until
-  the download ends, two to three minutes for 320 KB, and that nothing is installed yet. Then the tool sends
+  the download ends, two to four minutes, and that nothing is installed yet. Then the tool sends
   Begin, which the controller answers once it has erased its whole staging slot. Until then the status line
   reads "Erasing the controller's staging slot…" over a busy bar. Then the tool sends the blocks one at a
   time, each after the previous one was acknowledged, and Verify with the pack's CRC-32. A block not
@@ -869,7 +870,7 @@ sequenceDiagram
 | Version format         | releases tagged *v*major.minor.patch; pre-release tags are never offered                                                                                    |
 | Automatic checks       | at startup and every 24 h while running                                                                                                                     |
 | Self-upgrade           | installed packages only; never while a bus is open; SHA-256 and size must match GitHub's record of the asset                                                |
-| Firmware update        | download and apply each started by the user, each only while the motor is idle or ready; one download at a time per bus; two to three minutes for 320 KB    |
+| Firmware update        | download and apply each started by the user, each only while the motor is idle or ready; one download at a time per bus; two to four minutes for a full pack |
 | Firmware block answer  | 1 s, then Query Progress and resend; three tries in a row                                                                                                   |
 | Firmware restart       | after Apply, the node is back within 30 s and reports the staged version; the reference board takes about 10 s ([bootloader.md](bootloader.md) Constraints) |
 | Linux package          | Debian-based x86-64, Ubuntu 24.04 generation or newer, Qt 6 from the distribution                                                                           |
