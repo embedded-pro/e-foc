@@ -860,21 +860,21 @@ sequenceDiagram
 
 ## Constraints & Limitations
 
-| Constraint             | Value / Description                                                                                                                                          |
-|------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Motors per bus         | 8 (the servers can-lite tracks)                                                                                                                              |
-| Command answer timeout | 2 s per node, restarted by every newer command; 120 s for Align, identification and Calibrate; 10 s for Begin, answered after the staging erase              |
-| Parameter reads        | one outstanding per node, 1 s each, never marking the node busy                                                                                              |
-| Status reads           | each compatible node every 1 s and after every accepted command: state and fault, motion, target reached, winding temperature, homed and the interlock inputs                      |
-| Node offline after     | 3 s without a frame (can-lite server timeout)                                                                                                                |
-| On-screen event log    | newest 5000 lines                                                                                                                                            |
-| Issue log              | 1 MiB per file, 3 files, UTC timestamps                                                                                                                      |
-| Bug report size        | address kept within 7000 characters by dropping the oldest log entries                                                                                       |
-| Release check          | one request at a time, 10 s transfer timeout, unauthenticated (shared hourly rate limit per address)                                                         |
-| Version format         | releases tagged *v*major.minor.patch; pre-release tags are never offered                                                                                     |
-| Automatic checks       | at startup and every 24 h while running                                                                                                                      |
-| Self-upgrade           | installed packages only; never while a bus is open; SHA-256 and size must match GitHub's record of the asset                                                 |
-| Firmware update        | download and apply each started by the user, each only while the motor is idle or ready; one download at a time per bus; two to four minutes for a full pack |
-| Firmware block answer  | 1 s, then Query Progress and resend; three tries in a row                                                                                                    |
-| Firmware restart       | after Apply, the node is back within 30 s and reports the staged version; the reference board takes about 10 s ([bootloader.md](bootloader.md) Constraints)  |
-| Linux package          | Debian-based x86-64, Ubuntu 24.04 generation or newer, Qt 6 from the distribution                                                                            |
+| Constraint             | Value / Description                                                                                                                                           |
+|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Motors per bus         | 8 (the servers can-lite tracks)                                                                                                                               |
+| Command answer timeout | 2 s per node, restarted by every newer command; 120 s for Align, identification and Calibrate; 10 s for Begin, answered after the staging erase               |
+| Parameter reads        | one outstanding per node, 1 s each, never marking the node busy                                                                                               |
+| Status reads           | each compatible node every 1 s and after every accepted command: state and fault, motion, target reached, winding temperature, homed and the interlock inputs |
+| Node offline after     | 3 s without a frame (can-lite server timeout)                                                                                                                 |
+| On-screen event log    | newest 5000 lines                                                                                                                                             |
+| Issue log              | 1 MiB per file, 3 files, UTC timestamps                                                                                                                       |
+| Bug report size        | address kept within 7000 characters by dropping the oldest log entries                                                                                        |
+| Release check          | one request at a time, 10 s transfer timeout, unauthenticated (shared hourly rate limit per address)                                                          |
+| Version format         | releases tagged *v*major.minor.patch; pre-release tags are never offered                                                                                      |
+| Automatic checks       | at startup and every 24 h while running                                                                                                                       |
+| Self-upgrade           | installed packages only; never while a bus is open; SHA-256 and size must match GitHub's record of the asset                                                  |
+| Firmware update        | download and apply each started by the user, each only while the motor is idle or ready; one download at a time per bus; two to four minutes for a full pack  |
+| Firmware block answer  | 1 s, then Query Progress and resend; three tries in a row                                                                                                     |
+| Firmware restart       | after Apply, the node is back within 30 s and reports the staged version; the reference board takes about 10 s ([bootloader.md](bootloader.md) Constraints)   |
+| Linux package          | Debian-based x86-64, Ubuntu 24.04 generation or newer, Qt 6 from the distribution                                                                             |
