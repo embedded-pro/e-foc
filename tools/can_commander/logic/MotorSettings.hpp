@@ -79,10 +79,13 @@ namespace tool
     std::span<const SettingPresentation> RecalibrationSettings();
     std::span<const SettingPresentation> RecalibrationReadings();
     std::span<const SettingPresentation> HomingSettings();
+    std::span<const SettingPresentation> InterlockSettings();
+    std::span<const SettingPresentation> InterlockReadings();
     std::span<const std::string_view> RecalibrationModes();
     std::string_view RecalibrationModeName(float mode);
     std::string_view ResetCauseName(float cause);
     std::string_view BoardKindName(float kind);
+    std::string_view InterlockStateName(float state);
     const SettingPresentation& PresentationOf(can::FocParameter parameter);
     bool IsUsedBy(const SettingPresentation& setting, uint8_t algorithm);
     bool IsBandwidth(can::FocParameter parameter);

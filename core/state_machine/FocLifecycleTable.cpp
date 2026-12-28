@@ -24,7 +24,7 @@ namespace application
             Machine::Row<Stopped, state_machine::Calibrate, state_machine::Calibrating>(
                 [](const LifecycleContext& context, const Stopped&, const state_machine::Calibrate&)
                 {
-                    return !context.lifecycle.HasPendingAsyncWork();
+                    return !context.lifecycle.HasPendingAsyncWork() && context.operation.IsRunPermitted();
                 },
                 [](LifecycleContext& context, Stopped&, const state_machine::Calibrate& command)
                 {
@@ -33,7 +33,7 @@ namespace application
             Machine::Row<Stopped, state_machine::ReAlign, state_machine::Calibrating>(
                 [](const LifecycleContext& context, const Stopped&, const state_machine::ReAlign&)
                 {
-                    return !context.lifecycle.HasPendingAsyncWork() && context.calibration.HasValidCalibration();
+                    return !context.lifecycle.HasPendingAsyncWork() && context.operation.IsRunPermitted() && context.calibration.HasValidCalibration();
                 },
                 [](LifecycleContext& context, Stopped&, const state_machine::ReAlign& command)
                 {
@@ -42,7 +42,7 @@ namespace application
             Machine::Row<Stopped, state_machine::ReserveExternalCalibration, state_machine::Calibrating>(
                 [](const LifecycleContext& context, const Stopped&, const state_machine::ReserveExternalCalibration&)
                 {
-                    return !context.lifecycle.HasPendingAsyncWork();
+                    return !context.lifecycle.HasPendingAsyncWork() && context.operation.IsRunPermitted();
                 },
                 [](LifecycleContext&, Stopped&, const state_machine::ReserveExternalCalibration&)
                 {
@@ -194,7 +194,7 @@ namespace application
                 },
                 [](const LifecycleContext& context, const state_machine::Ready&, const state_machine::OffsetsRefreshed& event)
                 {
-                    return event.outcome == state_machine::OffsetRefreshOutcome::refreshed && context.operation.IsIndexSearchDue();
+                    return event.outcome == state_machine::OffsetRefreshOutcome::refreshed && context.operation.IsIndexSearchDue() && context.operation.IsRunPermitted();
                 }),
             Machine::Row<state_machine::Ready, state_machine::OffsetsRefreshed, state_machine::Enabled>(
                 [](const LifecycleContext& context, const state_machine::Ready& ready, const state_machine::OffsetsRefreshed& event)

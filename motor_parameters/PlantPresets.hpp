@@ -142,6 +142,10 @@ namespace sil
             .supplyStepDelayMs = 0u,
             .encoderIndexRadians = 0.0f,
             .encoderIndexWidthCounts = 0u,
+            .enableInputLowDelayMs = 0,
+            .enableInputLowMs = 0,
+            .externalFaultInputLowDelayMs = 0,
+            .externalFaultInputLowMs = 0,
 
             .polePairs = 0u,
             .faultFlags = 0u,

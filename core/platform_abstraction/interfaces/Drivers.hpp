@@ -6,6 +6,7 @@
 #include "hal/synchronous_interfaces/SynchronousPwm.hpp"
 #include "infra/util/Function.hpp"
 #include <chrono>
+#include <cstdint>
 #include <optional>
 
 namespace drivers
@@ -47,6 +48,34 @@ namespace drivers
     public:
         // Event-loop context only: may block. Empty when the sensor failed
         virtual std::optional<foc::Celsius> Temperature() = 0;
+    };
+
+    struct InterlockUse
+    {
+        bool enable;
+        bool externalFault;
+
+        bool operator==(const InterlockUse& other) const = default;
+    };
+
+    enum class InterlockInputState : uint8_t
+    {
+        notUsed = 0,
+        low = 1,
+        high = 2
+    };
+
+    class InterlockInputs
+    {
+    protected:
+        ~InterlockInputs() = default;
+
+    public:
+        virtual void Use(InterlockUse use) = 0;
+        virtual InterlockInputState EnableInput() const = 0;
+        virtual InterlockInputState ExternalFaultInput() const = 0;
+        // Called back from the event loop, with the power stage already off
+        virtual void OnEnableLost(const infra::Function<void()>& onLost) = 0;
     };
 
     class ThreePhasePowerStage

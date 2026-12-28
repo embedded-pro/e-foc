@@ -8,6 +8,7 @@
 #include "core/supervision/EncoderFreezeMonitor.hpp"
 #include "core/supervision/EncoderPlausibilityMonitor.hpp"
 #include "core/supervision/FollowingErrorMonitor.hpp"
+#include "core/supervision/InterlockMonitor.hpp"
 #include "core/supervision/MotorOverload.hpp"
 #include "core/supervision/OverTemperature.hpp"
 #include "core/supervision/OverspeedMonitor.hpp"
@@ -31,6 +32,7 @@ namespace application
         void SuperviseDrive();
         void SuperviseEncoder();
         void SuperviseMotion();
+        void SuperviseInterlock(drivers::InterlockInputs& inputs);
 
         void CommandAccepted();
         void EvaluateBusVoltage(foc::Volts measured);
@@ -63,5 +65,6 @@ namespace application
         foc::Ampere powerStageLimit;
         supervision::BusVoltageLimitMonitor busVoltageLimits;
         supervision::PeakCurrent peakCurrent;
+        supervision::InterlockMonitor interlock;
     };
 }

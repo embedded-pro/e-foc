@@ -100,8 +100,31 @@ namespace can
         }
     }
 
+    bool IsInterlockUsed(const services::ConfigData& config, FocParameter parameter)
+    {
+        return parameter == FocParameter::enableInput ? config.enableInputUnused == 0 : config.externalFaultInputUsed != 0;
+    }
+
+    void WriteInterlockSetting(services::ConfigData& config, FocParameter parameter, bool used)
+    {
+        if (parameter == FocParameter::enableInput)
+            config.enableInputUnused = used ? 0 : 1;
+        else
+            config.externalFaultInputUsed = used ? 1 : 0;
+    }
+
+    drivers::InterlockUse InterlockUseFrom(const services::ConfigData& config)
+    {
+        return { IsInterlockUsed(config, FocParameter::enableInput), IsInterlockUsed(config, FocParameter::externalFaultInput) };
+    }
+
     ParameterGroup GroupOf(FocParameter parameter)
     {
+        if (parameter == FocParameter::enableInput || parameter == FocParameter::externalFaultInput)
+            return ParameterGroup::interlock;
+        if (parameter == FocParameter::enableInputState || parameter == FocParameter::externalFaultInputState)
+            return ParameterGroup::interlockState;
+
         if (const auto reading = ReadingGroupOf(parameter))
             return *reading;
         if (const auto loop = LoopGroupOf(parameter))

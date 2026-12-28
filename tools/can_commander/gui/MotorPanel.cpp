@@ -790,6 +790,8 @@ namespace tool
             telemetryPanel->OnWindingTemperature(value.value);
         if (parameter == can::FocParameter::homed)
             telemetryPanel->OnHomed(value.value >= 0.5f);
+        if (parameter == can::FocParameter::enableInputState || parameter == can::FocParameter::externalFaultInputState)
+            telemetryPanel->OnInterlockInput(parameter, value.value);
         if (parameter == can::FocParameter::recalibrationMode)
             Refresh();
     }

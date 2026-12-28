@@ -1,5 +1,6 @@
 #include "targets/sync_foc_sensored/main/instantiations/Logic.hpp"
 #include "can-lite/core/CanProtocolDefinitions.hpp"
+#include "core/can/FocMotorSettings.hpp"
 #include "core/services/cli/StartupBanner.hpp"
 #include "generated/Version.h"
 
@@ -47,6 +48,7 @@ namespace application
         StartCan();
         StartControl();
         StartCanServices();
+        StartInterlock();
         supervision.SuperviseDrive();
         busVoltage.Start();
         supervision.SuperviseEncoder();
@@ -103,6 +105,17 @@ namespace application
             {
                 supervision.CommandAccepted();
             });
+    }
+
+    void Logic::StartInterlock()
+    {
+        const auto interlock = hardware.Interlock();
+        if (!interlock)
+            return;
+
+        interlock->get().Use(can::InterlockUseFrom(controlMode->Config()));
+        supervision.SuperviseInterlock(*interlock);
+        canServices->canBridge.ServeInterlock(*interlock);
     }
 
     void Logic::RecordFault(state_machine::FaultCode code)

@@ -205,11 +205,47 @@ namespace application
     void PlatformFactoryImpl::RegisterBoardProtection(const infra::Function<void(BoardProtectionReason)>& onProtection)
     {
         boardProtection.Register(onProtection);
+        powerStage.onProtection = onProtection;
     }
 
     PlatformFactory::BoardProtectionState PlatformFactoryImpl::BoardProtectionStatus()
     {
+        if (interlock.ExternalFaultInput() == drivers::InterlockInputState::low)
+            return BoardProtectionState::asserted;
+
         return boardProtection.Status();
+    }
+
+    std::optional<std::reference_wrapper<drivers::InterlockInputs>> PlatformFactoryImpl::Interlock()
+    {
+        return interlock;
+    }
+
+    bool PlatformFactoryImpl::PowerStage::HardwareTripLatched()
+    {
+        return false;
+    }
+
+    void PlatformFactoryImpl::PowerStage::ClearHardwareTrip()
+    {}
+
+    PlatformFactory::BoardProtectionReason PlatformFactoryImpl::PowerStage::TripReason()
+    {
+        return BoardProtectionReason::overCurrent;
+    }
+
+    void PlatformFactoryImpl::PowerStage::CutOutputs()
+    {
+        drive.Stop();
+    }
+
+    void PlatformFactoryImpl::PowerStage::Report(BoardProtectionReason reason)
+    {
+        infra::EventDispatcher::Instance().Schedule([this, reason]()
+            {
+                if (onProtection)
+                    onProtection(reason);
+            });
     }
 
     void PlatformFactoryImpl::Reset()
@@ -286,7 +322,8 @@ namespace application
 
     void PlatformFactoryImpl::ThreePhasePwmOutput(const foc::PhasePwmDutyCycles& dutyPhases)
     {
-        drive.Output(dutyPhases);
+        if (powerStageTrip.MayDrive())
+            drive.Output(dutyPhases);
     }
 
     void PlatformFactoryImpl::FocTimerIsr()
@@ -306,13 +343,19 @@ namespace application
         else if (onPhaseCurrentsReady.IsSet() && controlLoopEntered)
             controlLoopMetrics.RecordReentry();
 
+        interlock.Supervise(powerStageTrip);
+
         auto& model = drive.Model();
         boardProtection.Evaluate(model.CurrentSensor().Last(), model.Supply().Voltage().Value(), model.Thermal().Temperature());
     }
 
     void PlatformFactoryImpl::Start()
     {
+        if (!powerStageTrip.MayDrive())
+            return;
+
         drive.Start();
+        powerStageTrip.OutputsEnabled();
         boardProtection.SetArmed(true);
     }
 
@@ -320,6 +363,7 @@ namespace application
     {
         boardProtection.SetArmed(false);
         drive.Stop();
+        powerStageTrip.Stopped();
     }
 
     void PlatformFactoryImpl::PollPorts()

@@ -28,11 +28,13 @@ namespace can
         void Recalibrate(const infra::Function<void()>& onAccepted);
         void ResetModel(const infra::Function<void(bool stored)>& onDone);
         void ReportTargetReached(const infra::Function<bool()>& isReached);
+        void ServeInterlock(drivers::InterlockInputs& inputs);
 
     private:
         bool SettingOutstanding() const;
         void SetLoopSetting(FocParameter parameter, float value, const state_machine::ControlModeStateMachine::OnSetting& completed);
         void SetStoredSetting(FocParameter parameter, float value);
+        void SetInterlockSetting(FocParameter parameter, bool used);
         void CompleteAlgorithmSelection(state_machine::SettingResult result);
         void CompleteParameter(state_machine::SettingResult result);
         void ReportSettingFailure(uint8_t commandId, state_machine::SettingResult result);
@@ -46,6 +48,7 @@ namespace can
         FocParameterValue HeldPlatformReading(FocParameter parameter) const;
         FocParameterValue HeldMotionReading(FocParameter parameter) const;
         FocParameterValue HeldWindingTemperature() const;
+        FocParameterValue HeldInterlockState(FocParameter parameter) const;
         FocParameterValue HeldRecalibrationReading(FocParameter parameter) const;
 
         FocMotorCategoryServer& server;
@@ -55,6 +58,7 @@ namespace can
         FocFirmwareIdentity firmware;
         FirmwareUpgrade firmwareUpgrade;
         infra::Function<bool()> targetReached;
+        drivers::InterlockInputs* interlock{ nullptr };
 
         infra::Function<void(const FocAlgorithms&)> pendingAlgorithmCallback;
         infra::Function<void(FocParameterValue)> pendingParameterCallback;

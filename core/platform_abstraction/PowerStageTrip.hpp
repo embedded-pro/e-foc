@@ -18,6 +18,7 @@ namespace application
         // A command enables the outputs again, also when a trip came during it.
         OPTIMIZE_FOR_SPEED void OutputsEnabled();
         OPTIMIZE_FOR_SPEED bool Tripped() const;
+        OPTIMIZE_FOR_SPEED bool Driven() const;
 
         OPTIMIZE_FOR_SPEED bool ReportHardwareTrip();
         void Trip(Reason reason);
@@ -31,6 +32,7 @@ namespace application
 
         PowerStage& powerStage;
         volatile bool tripped{ false };
+        volatile bool reported{ false };
         volatile bool driven{ false };
     };
 
@@ -62,6 +64,12 @@ namespace application
     }
 
     template<class PowerStage>
+    OPTIMIZE_FOR_SPEED bool PowerStageTrip<PowerStage>::Driven() const
+    {
+        return driven;
+    }
+
+    template<class PowerStage>
     OPTIMIZE_FOR_SPEED bool PowerStageTrip<PowerStage>::ReportHardwareTrip()
     {
         if (!powerStage.HardwareTripLatched())
@@ -76,10 +84,11 @@ namespace application
     {
         powerStage.CutOutputs();
 
-        if (tripped)
+        if (reported)
             return;
 
         tripped = true;
+        reported = true;
         powerStage.Report(reason);
     }
 
@@ -100,6 +109,7 @@ namespace application
 
         powerStage.ClearHardwareTrip();
         tripped = false;
+        reported = false;
     }
 
     template<class PowerStage>

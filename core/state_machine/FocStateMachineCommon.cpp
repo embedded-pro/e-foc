@@ -57,6 +57,11 @@ namespace application
         return operation.LastFaultCode();
     }
 
+    bool FocStateMachineCommon::IsPreparingEnable() const
+    {
+        return operation.IsPreparingEnable();
+    }
+
     bool FocStateMachineCommon::HasPendingAsyncWork() const
     {
         return pendingCommand.Pending() || nvmActivity.InFlight() || operation.HasPendingFault() || operation.IsPreparingEnable() || stateMachine.Is<state_machine::Calibrating>() || calibration.IsRunning() || HasModeSpecificWorkPending();

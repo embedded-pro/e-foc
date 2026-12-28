@@ -33,7 +33,7 @@ namespace tool
             return;
 
         for (const auto& descriptor : can::focParameters)
-            if (descriptor.readOnly && descriptor.id != can::FocParameter::targetReached && descriptor.id != can::FocParameter::windingTemperature && descriptor.id != can::FocParameter::homed)
+            if (descriptor.readOnly && descriptor.id != can::FocParameter::targetReached && descriptor.id != can::FocParameter::windingTemperature && descriptor.id != can::FocParameter::homed && descriptor.id != can::FocParameter::enableInputState && descriptor.id != can::FocParameter::externalFaultInputState)
                 reads.Queue(nodeId, NodeRead{ can::focQueryParameterId, descriptor.id });
     }
 
@@ -46,6 +46,8 @@ namespace tool
         reads.Queue(nodeId, NodeRead{ can::focQueryParameterId, can::FocParameter::targetReached });
         reads.Queue(nodeId, NodeRead{ can::focQueryParameterId, can::FocParameter::windingTemperature });
         reads.Queue(nodeId, NodeRead{ can::focQueryParameterId, can::FocParameter::homed });
+        reads.Queue(nodeId, NodeRead{ can::focQueryParameterId, can::FocParameter::enableInputState });
+        reads.Queue(nodeId, NodeRead{ can::focQueryParameterId, can::FocParameter::externalFaultInputState });
     }
 
     void NodeData::RequestFirmwareIdentity(uint16_t nodeId)

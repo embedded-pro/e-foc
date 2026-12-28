@@ -129,7 +129,8 @@ Scope: host tools that people install and run, GUI or console.
     builder (`BuildNvmImage`) and plant calibration (`CalibratedFor`), shared by harnesses and the virtual motor.
   - `core/foc/instantiations/` — concrete wiring (`Runner`, `FocController`).
   - `core/platform_abstraction/` — `PlatformFactory` and hardware ports (`drivers::ThreePhaseInverter`,
-    `drivers::Encoder`) in `interfaces/Drivers.hpp`; `LowSideShuntWindow.hpp` for low-side shunt boards.
+    `drivers::Encoder`) in `interfaces/Drivers.hpp`; `LowSideShuntWindow.hpp` for low-side shunt boards;
+    `PowerStageTrip.hpp` and `DriveInterlock.hpp`, the trip and interlock logic the boards share.
   - `core/state_machine/` — motor lifecycle FSM (`Idle` → `Calibrating` → `Ready` ⇄ `Enabled`, `Fault`) on EmIL
     `services::TableStateMachine`: `std::variant` states and events (`FocStateMachineEvents.hpp`), table in
     `FocLifecycleTable`. It registers no terminal commands: `sync_foc_sensored` is commanded over CAN only; only
@@ -432,6 +433,8 @@ QEMU_SIL_ELF=build/qemu-foc-sensored/targets/sync_foc_sensored/main/RelWithDebIn
 
 ## Exceptions *(repo)*
 
+- Comments: the default is none. Write one only when a reader would otherwise make a mistake. Before each commit, read
+  the comments the diff adds and delete each one that a name, a test or the design document already covers.
 - Comments: also allowed for a unit, frame or convention a type does not carry (electrical vs mechanical, per-unit
   vs volts, per-sample vs continuous gain) and for a concurrency contract (which context writes, which reads).
   Reason: the FOC loop mixes frames and ISR/main contexts.

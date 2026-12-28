@@ -62,6 +62,16 @@ namespace state_machine
         }
     }
 
+    bool PlatformFaultNotifier::IsRunPermitted()
+    {
+        const auto interlock = platform.Interlock();
+        if (!interlock)
+            return true;
+
+        const auto& inputs = interlock->get();
+        return inputs.EnableInput() != drivers::InterlockInputState::low && inputs.ExternalFaultInput() != drivers::InterlockInputState::low;
+    }
+
     FaultCode PlatformFaultNotifier::ToFaultCode(application::PlatformFactory::BoardProtectionReason reason)
     {
         switch (reason)
@@ -74,6 +84,8 @@ namespace state_machine
                 return FaultCode::undervoltage;
             case application::PlatformFactory::BoardProtectionReason::overTemperature:
                 return FaultCode::overtemperature;
+            case application::PlatformFactory::BoardProtectionReason::externalFault:
+                return FaultCode::externalFault;
         }
 
         return FaultCode::hardwareFault;

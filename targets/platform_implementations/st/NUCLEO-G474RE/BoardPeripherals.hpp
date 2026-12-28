@@ -14,6 +14,7 @@ namespace application
         static constexpr bool hasWarningLed{ true };
         // Without a gate supply pin, the level has no effect
         static constexpr bool gateSupplyFaultLevel{ false };
+        static constexpr bool hasInterlockInputs{ false };
 
         explicit BoardPeripherals(hal::DacStm&)
         {}
@@ -36,6 +37,16 @@ namespace application
         bool GateSupplyFault() const
         {
             return false;
+        }
+
+        static constexpr bool EnableHigh()
+        {
+            return true;
+        }
+
+        static constexpr bool ExternalFaultHigh()
+        {
+            return true;
         }
 
         std::optional<PlatformFactory::PowerStageThermometer> PowerStageTemperature()

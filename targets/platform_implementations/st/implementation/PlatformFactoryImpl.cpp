@@ -179,6 +179,14 @@ namespace application
         return BoardPeripherals::hasWarningLed;
     }
 
+    std::optional<std::reference_wrapper<drivers::InterlockInputs>> PlatformFactoryImpl::Interlock()
+    {
+        if constexpr (BoardPeripherals::hasInterlockInputs)
+            return peripherals->interlock;
+        else
+            return std::nullopt;
+    }
+
     std::optional<PlatformFactory::PowerStageThermometer> PlatformFactoryImpl::PowerStageTemperature()
     {
         return peripherals->board.PowerStageTemperature();
@@ -350,6 +358,9 @@ namespace application
 
         if (powerStageTrip.ReportHardwareTrip())
             return;
+
+        if constexpr (BoardPeripherals::hasInterlockInputs)
+            peripherals->interlock.Supervise(powerStageTrip);
 
         if (currentTotal > Peripheral::overcurrentThresholdCounts)
             powerStageTrip.Trip(BoardProtectionReason::overCurrent);
@@ -584,7 +595,9 @@ namespace application
     {
         const auto hardwareTripHolds = powerStageTrip.HardwareTripHolds();
 
-        return EvaluateBoardProtection(powerStageTrip.Tripped(), hardwareTripHolds || peripherals->board.GateSupplyFault(), ProtectionLimits(), [this]()
+        const auto externalFault = peripherals->interlock.ExternalFaultInput() == drivers::InterlockInputState::low;
+
+        return EvaluateBoardProtection(powerStageTrip.Tripped(), hardwareTripHolds || externalFault || peripherals->board.GateSupplyFault(), ProtectionLimits(), [this]()
             {
                 return PowerSupplyVoltage();
             });

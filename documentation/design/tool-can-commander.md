@@ -2,9 +2,9 @@
 title: "CAN Commander Design"
 type: design
 status: draft
-version: 0.26.0
+version: 0.27.0
 component: "tool-can-commander"
-date: 2026-12-27
+date: 2026-12-28
 ---
 
 | Field     | Value                |
@@ -12,9 +12,9 @@ date: 2026-12-27
 | Title     | CAN Commander Design |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.26.0               |
+| Version   | 0.27.0               |
 | Component | tool-can-commander   |
-| Date      | 2026-12-27           |
+| Date      | 2026-12-28           |
 
 ---
 
@@ -110,6 +110,7 @@ graph TD
 | Target reached                                    | *Yes* once position mode reports its target reached, *No* otherwise; "—" before 2.10                      | *targetReached*, read with each status  |
 | Winding temperature                               | °C from the online resistance; "—" in torque mode, uncalibrated or before 2.13                            | *windingTemperature*, with each status  |
 | Homed                                             | *Yes* once the position zero is the commissioned one, *No* otherwise; "—" before 2.19                     | *homed*, read with each status          |
+| Enable input, external fault input                | *Not used*, *Low* or *High*                                                                               | both states, read with each status      |
 | Id, Iq and position                               | the latest current-stream sample, repainted at most 25 times a second                                     | that node's current stream              |
 | Status bar                                        | motors online out of motors shown, and how many are in fault                                              | all nodes                               |
 | Firmware                                          | running version and board, a pack staged on it, a newer release for the board, the progress of a download | that node's 2.6 parameters, the release |
@@ -312,6 +313,9 @@ flowchart LR
   toggle of contract 4.0 ([foc-position.md](foc-position.md), Multi-Turn Position), off by default. Its note
   says that, from the next Start with the toggle on, a setpoint is an angle within one turn. The rotor then
   takes the shorter way round. The Motor Status group shows the *Homed* reading next to *Target reached*.
+  Its **Interlock Inputs** group holds the two toggles of contract 4.1
+  ([drive-interlock-inputs.md](drive-interlock-inputs.md)). Its note says that the inputs are not a certified safe stop.
+  The Motor Status group shows the state of both inputs, in red while one is low.
   Its **Thermal** group holds the calibration temperature of contract 2.13 ([fault-supervision.md](fault-supervision.md)
   Part K). This is the winding's temperature when the calibration measured its resistance, which the
   winding-temperature estimate starts from. It holds the temperature limit and margin of contract 2.14, over
@@ -856,21 +860,21 @@ sequenceDiagram
 
 ## Constraints & Limitations
 
-| Constraint             | Value / Description                                                                                                                                          |
-|------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Motors per bus         | 8 (the servers can-lite tracks)                                                                                                                              |
-| Command answer timeout | 2 s per node, restarted by every newer command; 120 s for Align, identification and Calibrate; 10 s for Begin, answered after the staging erase              |
-| Parameter reads        | one outstanding per node, 1 s each, never marking the node busy                                                                                              |
-| Status reads           | each compatible node every 1 s and after every accepted command: state and fault, motion, target reached, winding temperature and homed                      |
-| Node offline after     | 3 s without a frame (can-lite server timeout)                                                                                                                |
-| On-screen event log    | newest 5000 lines                                                                                                                                            |
-| Issue log              | 1 MiB per file, 3 files, UTC timestamps                                                                                                                      |
-| Bug report size        | address kept within 7000 characters by dropping the oldest log entries                                                                                       |
-| Release check          | one request at a time, 10 s transfer timeout, unauthenticated (shared hourly rate limit per address)                                                         |
-| Version format         | releases tagged *v*major.minor.patch; pre-release tags are never offered                                                                                     |
-| Automatic checks       | at startup and every 24 h while running                                                                                                                      |
-| Self-upgrade           | installed packages only; never while a bus is open; SHA-256 and size must match GitHub's record of the asset                                                 |
-| Firmware update        | download and apply each started by the user, each only while the motor is idle or ready; one download at a time per bus; two to four minutes for a full pack |
-| Firmware block answer  | 1 s, then Query Progress and resend; three tries in a row                                                                                                    |
-| Firmware restart       | after Apply, the node is back within 30 s and reports the staged version; the reference board takes about 10 s ([bootloader.md](bootloader.md) Constraints)  |
-| Linux package          | Debian-based x86-64, Ubuntu 24.04 generation or newer, Qt 6 from the distribution                                                                            |
+| Constraint             | Value / Description                                                                                                                                           |
+|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Motors per bus         | 8 (the servers can-lite tracks)                                                                                                                               |
+| Command answer timeout | 2 s per node, restarted by every newer command; 120 s for Align, identification and Calibrate; 10 s for Begin, answered after the staging erase               |
+| Parameter reads        | one outstanding per node, 1 s each, never marking the node busy                                                                                               |
+| Status reads           | each compatible node every 1 s and after every accepted command: state and fault, motion, target reached, winding temperature, homed and the interlock inputs |
+| Node offline after     | 3 s without a frame (can-lite server timeout)                                                                                                                 |
+| On-screen event log    | newest 5000 lines                                                                                                                                             |
+| Issue log              | 1 MiB per file, 3 files, UTC timestamps                                                                                                                       |
+| Bug report size        | address kept within 7000 characters by dropping the oldest log entries                                                                                        |
+| Release check          | one request at a time, 10 s transfer timeout, unauthenticated (shared hourly rate limit per address)                                                          |
+| Version format         | releases tagged *v*major.minor.patch; pre-release tags are never offered                                                                                      |
+| Automatic checks       | at startup and every 24 h while running                                                                                                                       |
+| Self-upgrade           | installed packages only; never while a bus is open; SHA-256 and size must match GitHub's record of the asset                                                  |
+| Firmware update        | download and apply each started by the user, each only while the motor is idle or ready; one download at a time per bus; two to four minutes for a full pack  |
+| Firmware block answer  | 1 s, then Query Progress and resend; three tries in a row                                                                                                     |
+| Firmware restart       | after Apply, the node is back within 30 s and reports the staged version; the reference board takes about 10 s ([bootloader.md](bootloader.md) Constraints)   |
+| Linux package          | Debian-based x86-64, Ubuntu 24.04 generation or newer, Qt 6 from the distribution                                                                             |

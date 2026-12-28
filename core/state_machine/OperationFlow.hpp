@@ -28,6 +28,7 @@ namespace application
         bool HasPendingFault() const;
 
         void RequireHoming(bool required);
+        bool IsRunPermitted() const;
         bool IsEnableAllowed(const state_machine::Ready& ready);
         bool IsEnablePreparationDue() const;
         bool IsIndexSearchDue() const;

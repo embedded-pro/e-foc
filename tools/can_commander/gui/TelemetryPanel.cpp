@@ -74,6 +74,12 @@ namespace tool
         homedLabel = new QLabel();
         homedLabel->setToolTip(ToQt(PresentationOf(can::FocParameter::homed).description));
         statusLayout->addRow(ToQt(PresentationOf(can::FocParameter::homed).label), homedLabel);
+        enableInputLabel = new QLabel();
+        enableInputLabel->setToolTip(ToQt(PresentationOf(can::FocParameter::enableInputState).description));
+        statusLayout->addRow(ToQt(PresentationOf(can::FocParameter::enableInputState).label), enableInputLabel);
+        externalFaultInputLabel = new QLabel();
+        externalFaultInputLabel->setToolTip(ToQt(PresentationOf(can::FocParameter::externalFaultInputState).description));
+        statusLayout->addRow(ToQt(PresentationOf(can::FocParameter::externalFaultInputState).label), externalFaultInputLabel);
         windingTemperatureLabel = new QLabel();
         windingTemperatureLabel->setToolTip(ToQt(PresentationOf(can::FocParameter::windingTemperature).description));
         statusLayout->addRow(ToQt(PresentationOf(can::FocParameter::windingTemperature).label), windingTemperatureLabel);
@@ -136,8 +142,11 @@ namespace tool
         targetReachedLabel->setText(placeholder);
         ui::backend::qt::StyleStatusLabel(*targetReachedLabel, ui::theme::StatusLevel::Neutral);
         windingTemperatureLabel->setText(placeholder);
-        homedLabel->setText(placeholder);
-        ui::backend::qt::StyleStatusLabel(*homedLabel, ui::theme::StatusLevel::Neutral);
+        for (auto* label : { homedLabel, enableInputLabel, externalFaultInputLabel })
+        {
+            label->setText(placeholder);
+            ui::backend::qt::StyleStatusLabel(*label, ui::theme::StatusLevel::Neutral);
+        }
         ShowPlaceholders(measurements);
         ShowPlaceholders(parameters);
     }
@@ -203,6 +212,15 @@ namespace tool
     {
         homedLabel->setText(homed ? "Yes" : "No");
         ui::backend::qt::StyleStatusLabel(*homedLabel, homed ? ui::theme::StatusLevel::Ok : ui::theme::StatusLevel::Neutral);
+    }
+
+    void TelemetryPanel::OnInterlockInput(can::FocParameter input, float state)
+    {
+        auto& label = input == can::FocParameter::enableInputState ? *enableInputLabel : *externalFaultInputLabel;
+        const auto low = state == 1.0f;
+
+        label.setText(ToQt(InterlockStateName(state)));
+        ui::backend::qt::StyleStatusLabel(label, low ? ui::theme::StatusLevel::Fault : ui::theme::StatusLevel::Neutral);
     }
 
     void TelemetryPanel::OnWindingTemperature(float celsius)
@@ -271,6 +289,8 @@ namespace tool
                 return "Command timeout";
             case FocFaultCode::positionLimit:
                 return "Position limit";
+            case FocFaultCode::externalFault:
+                return "External fault";
             default:
                 return "Unknown";
         }

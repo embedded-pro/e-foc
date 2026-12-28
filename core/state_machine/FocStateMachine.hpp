@@ -119,6 +119,12 @@ namespace state_machine
         virtual FaultCode LastFaultCode() const = 0;
 
         virtual bool HasPendingAsyncWork() const = 0;
+
+        virtual bool IsPreparingEnable() const
+        {
+            return false;
+        }
+
         virtual bool HasPartialCalibration() const = 0;
 
         virtual void CmdCalibrate(const infra::Function<void(CommandResult)>& onDone) = 0;

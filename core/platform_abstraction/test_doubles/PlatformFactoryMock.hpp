@@ -16,6 +16,9 @@ namespace application
 
             ON_CALL(*this, BoardProtectionStatus()).WillByDefault(testing::Return(BoardProtectionState::unknown));
             EXPECT_CALL(*this, BoardProtectionStatus()).Times(testing::AnyNumber());
+
+            ON_CALL(*this, Interlock()).WillByDefault(testing::Return(std::nullopt));
+            EXPECT_CALL(*this, Interlock()).Times(testing::AnyNumber());
         }
 
         static constexpr float defaultMaxCurrent{ 10.0f };
@@ -39,6 +42,7 @@ namespace application
         MOCK_METHOD(void, RegisterBoardProtection, (const infra::Function<void(PlatformFactory::BoardProtectionReason)>&), (override));
         MOCK_METHOD(PlatformFactory::BoardProtectionState, BoardProtectionStatus, (), (override));
 
+        MOCK_METHOD(std::optional<std::reference_wrapper<drivers::InterlockInputs>>, Interlock, (), (override));
         MOCK_METHOD(void, ConfigureAdcAndPwm, (hal::Hertz, std::chrono::nanoseconds, SampleAndHold), (override));
         MOCK_METHOD(void, SetEncoderResolution, (uint32_t), (override));
         MOCK_METHOD(void, ConfigureCanBus, (uint32_t, bool), (override));

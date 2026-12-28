@@ -63,6 +63,7 @@ namespace application
             overVoltage,
             underVoltage,
             overTemperature,
+            externalFault,
         };
 
         enum class BoardProtectionState : uint8_t
@@ -128,6 +129,11 @@ namespace application
         }
 
         virtual std::optional<PowerStageThermometer> PowerStageTemperature()
+        {
+            return std::nullopt;
+        }
+
+        virtual std::optional<std::reference_wrapper<drivers::InterlockInputs>> Interlock()
         {
             return std::nullopt;
         }

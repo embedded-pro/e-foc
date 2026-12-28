@@ -30,6 +30,7 @@ namespace tool
         void OnMotorParameter(can::FocParameter parameter, float value);
         void OnTargetReached(bool reached);
         void OnHomed(bool homed);
+        void OnInterlockInput(can::FocParameter input, float state);
         void OnWindingTemperature(float celsius);
 
         void Clear();
@@ -56,6 +57,8 @@ namespace tool
         QLabel* faultLabel;
         QLabel* targetReachedLabel;
         QLabel* homedLabel;
+        QLabel* enableInputLabel;
+        QLabel* externalFaultInputLabel;
         QLabel* windingTemperatureLabel;
 
         struct StreamSample

@@ -26,7 +26,10 @@ namespace application
 
     BoardPeripherals::BoardPeripherals(hal::DacStm& tripThresholds)
         : overVoltageTrip{ tripThresholds }
-    {}
+    {
+        enableInput.Config(hal::PinConfigType::input);
+        externalFaultInput.Config(hal::PinConfigType::input);
+    }
 
     std::optional<hal::PwmStmBase::BreakInput> BoardPeripherals::OverVoltageBreak() const
     {
@@ -41,6 +44,16 @@ namespace application
     bool BoardPeripherals::GateSupplyFault() const
     {
         return gateSupplyGood.Get() == gateSupplyFaultLevel;
+    }
+
+    bool BoardPeripherals::EnableHigh() const
+    {
+        return enableInput.Get();
+    }
+
+    bool BoardPeripherals::ExternalFaultHigh() const
+    {
+        return externalFaultInput.Get();
     }
 
     std::optional<services::FirmwareStaging> BoardPeripherals::Staging()

@@ -2,9 +2,9 @@
 title: "Error Handling Design"
 type: design
 status: stable
-version: 1.4.1
+version: 1.5.0
 component: "error-handling"
-date: 2026-12-27
+date: 2026-12-28
 ---
 
 | Field     | Value                 |
@@ -12,9 +12,9 @@ date: 2026-12-27
 | Title     | Error Handling Design |
 | Type      | design                |
 | Status    | stable                |
-| Version   | 1.4.1                 |
+| Version   | 1.5.0                 |
 | Component | error-handling        |
-| Date      | 2026-12-27            |
+| Date      | 2026-12-28            |
 
 ---
 
@@ -149,6 +149,8 @@ Otherwise the answer is *clear*. A latched trip answers without reading the bus.
   off. It reports the reason at the next current sample, at most one control period after the trip.
   A gate supply that is back in range before that sample is reported as an over-current.
   The query answers *asserted* also while the gate supply is out of range, because no reading of the bus shows it.
+  On a board with interlock inputs it does so too while the external fault input is in use and low
+  ([Drive Interlock Inputs](drive-interlock-inputs.md)).
 
   A condition can latch a trip while the bridge is stopped: a dip of the supply takes the gate supply with it. The
   first start or duty command after a stop, and the query while the bridge is stopped, therefore clear the latches. A

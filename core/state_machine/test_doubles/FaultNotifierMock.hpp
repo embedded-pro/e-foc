@@ -13,11 +13,14 @@ namespace state_machine
         {
             ON_CALL(*this, ConditionState()).WillByDefault(testing::Return(FaultConditionState::unknown));
             EXPECT_CALL(*this, ConditionState()).Times(testing::AnyNumber());
+            ON_CALL(*this, IsRunPermitted()).WillByDefault(testing::Return(true));
+            EXPECT_CALL(*this, IsRunPermitted()).Times(testing::AnyNumber());
         }
 
         MOCK_METHOD(void, Register, (const infra::Function<void(FaultCode)>& onImmediate, const infra::Function<void(FaultCode)>& onDeferred), (override));
         MOCK_METHOD(void, Unregister, (), (override));
         MOCK_METHOD(FaultConditionState, ConditionState, (), (override));
+        MOCK_METHOD(bool, IsRunPermitted, (), (override));
 
         void StoreHandler(const infra::Function<void(FaultCode)>& immediate, const infra::Function<void(FaultCode)>& deferred)
         {

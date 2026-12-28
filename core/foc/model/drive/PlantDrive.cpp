@@ -78,6 +78,16 @@ namespace sil
         responseRecorder.Capture(PlantSampleAt(model, tick));
     }
 
+    bool PlantDrive::EnableHigh() const
+    {
+        return events.EnableHigh();
+    }
+
+    bool PlantDrive::ExternalFaultHigh() const
+    {
+        return events.ExternalFaultHigh();
+    }
+
     uint32_t PlantDrive::TickCount() const
     {
         return tickCount.load(std::memory_order_relaxed);

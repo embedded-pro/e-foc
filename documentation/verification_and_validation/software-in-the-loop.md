@@ -2,9 +2,9 @@
 title: "Software-in-the-Loop Design"
 type: design
 status: accepted
-version: 1.16.3
+version: 1.17.0
 component: "software-in-the-loop"
-date: 2026-12-24
+date: 2026-12-28
 ---
 
 | Field     | Value                       |
@@ -12,9 +12,9 @@ date: 2026-12-24
 | Title     | Software-in-the-Loop Design |
 | Type      | design                      |
 | Status    | accepted                    |
-| Version   | 1.16.3                      |
+| Version   | 1.17.0                      |
 | Component | software-in-the-loop        |
-| Date      | 2026-12-24                  |
+| Date      | 2026-12-28                  |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -374,6 +374,11 @@ enable no longer returns the rotor to angle zero at rest. The encoder bias offse
 power-up from the rotor. Together, they let a scenario restart the target into a reference that is
 wrong until the drive restores it. Plants without an index keep the simpler encoder every other scenario
 was pinned against, whose zeroing places the rotor at the zero it reads.
+
+The emulated board has the interlock inputs ([Drive Interlock Inputs](../design/drive-interlock-inputs.md)). Both are high
+at power-up. A set time after enable an input goes low for a set time. The delay and the low time of each input are four
+fields of the plant description, which took the record to layout version 14. A low time of zero means that the input
+never falls. The emulated power stage runs the same trip and interlock logic as the drive board.
 
 Alignment also cannot converge once encoder noise reaches the threshold below which it declares
 the rotor settled. That bounds how noisy an encoder the current calibration tolerates. A frozen

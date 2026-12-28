@@ -225,3 +225,14 @@ TEST_F(OperatorTuningsTest, sanitising_turns_an_unknown_recalibration_mode_off_a
     state_machine::SanitizeSupervision(config);
     EXPECT_EQ(static_cast<uint8_t>(services::RecalibrationMode::automatic), config.recalibrationMode);
 }
+
+TEST_F(OperatorTuningsTest, sanitising_returns_a_corrupt_interlock_setting_to_its_default)
+{
+    config.enableInputUnused = 0xFF;
+    config.externalFaultInputUsed = 0xFF;
+
+    state_machine::SanitizeSupervision(config);
+
+    EXPECT_EQ(config.enableInputUnused, uint8_t{ 0 });
+    EXPECT_EQ(config.externalFaultInputUsed, uint8_t{ 0 });
+}

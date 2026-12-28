@@ -27,6 +27,8 @@ target_sources(e_foc.supervision PRIVATE
     FollowingErrorMonitor.cpp
     I2tThermalModel.hpp
     I2tThermalModel.cpp
+    InterlockMonitor.hpp
+    InterlockMonitor.cpp
     MotorOverload.hpp
     MotorOverload.cpp
     OverTemperature.hpp

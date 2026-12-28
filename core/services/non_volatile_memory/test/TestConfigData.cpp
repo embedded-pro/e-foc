@@ -123,3 +123,9 @@ TEST_F(TestConfigData, make_default_config_data_selects_pid_for_both_loops)
     EXPECT_EQ(cfg.currentAlgorithm, uint8_t{ 0 });
     EXPECT_EQ(cfg.speedAlgorithm, uint8_t{ 0 });
 }
+
+TEST_F(TestConfigData, make_default_config_data_uses_the_enable_input_and_not_the_external_fault_input)
+{
+    EXPECT_EQ(services::ConfigData{}.enableInputUnused, uint8_t{ 0 });
+    EXPECT_EQ(services::ConfigData{}.externalFaultInputUsed, uint8_t{ 0 });
+}

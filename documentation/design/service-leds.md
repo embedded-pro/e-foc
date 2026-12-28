@@ -2,9 +2,9 @@
 title: "Service: Status LEDs"
 type: design
 status: draft
-version: 0.2.0
+version: 0.3.0
 component: service-leds
-date: 2026-12-27
+date: 2026-12-28
 ---
 
 | Field     | Value                |
@@ -12,9 +12,9 @@ date: 2026-12-27
 | Title     | Service: Status LEDs |
 | Type      | design               |
 | Status    | draft                |
-| Version   | 0.2.0                |
+| Version   | 0.3.0                |
 | Component | service-leds         |
-| Date      | 2026-12-27           |
+| Date      | 2026-12-28           |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -106,6 +106,7 @@ The fast blink is the only continuous blink of the green LED. It therefore stand
 | 6       | Undervoltage                                                                         |
 | 7       | Motion supervision: stall, missing phase, overspeed, following error, position limit |
 | 8       | Command timeout                                                                      |
+| 9       | External fault input ([Drive Interlock Inputs](drive-interlock-inputs.md))           |
 | steady  | Hardware fault, calibration failed, any code not listed                              |
 
 One flash is not used, so that a lone flash is never mistaken for a heartbeat on the other LED. The green double flash
