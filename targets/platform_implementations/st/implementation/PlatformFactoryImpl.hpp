@@ -10,6 +10,7 @@
 #include "core/platform_abstraction/EncoderZero.hpp"
 #include "core/platform_abstraction/LowSideShuntWindow.hpp"
 #include "core/platform_abstraction/PlatformFactory.hpp"
+#include "core/platform_abstraction/PowerStageTrip.hpp"
 #include "core/platform_abstraction/QuadratureEncoderDecorator.hpp"
 #include "drivers/eeprom/Eeprom24xx.hpp"
 #include "hal/cortex_m/DataWatchpointAndTrace.hpp"
@@ -154,15 +155,24 @@ namespace application
         void ReconfigurePwm(hal::Hertz baseFrequency, std::chrono::nanoseconds deadTime);
         void ConfigureSamplingTrigger();
         void MonitorBoard(hal::AdcMultiChannel::Samples samples);
-        void TripProtection(BoardProtectionReason reason);
-        bool BeginDrive();
-        void ReportHardwareTrip();
-        static bool HardwareTripLatched();
-        static void ClearHardwareTrip();
 
         static services::CanBusError ToAdapterError(hal::FdCanStm::Error error);
 
         void OnWatchdogExpired();
+
+        // The timer's break inputs and outputs
+        struct PowerStage
+        {
+            explicit PowerStage(PlatformFactoryImpl& platform);
+
+            static bool HardwareTripLatched();
+            static void ClearHardwareTrip();
+            BoardProtectionReason TripReason() const;
+            static void CutOutputs();
+            void Report(BoardProtectionReason reason);
+
+            PlatformFactoryImpl& platform;
+        };
 
         class EepromI2cStm
             : public hal::I2cStm
@@ -229,9 +239,8 @@ namespace application
         hal::cortex::DataWatchpointAndTrace cycleCounter;
         infra::ExecutionTimeStatistics controlLoopMetrics;
         PlatformDiagnostics diagnostics{ controlLoopMetrics };
-        volatile bool protectionTripped{ false };
-        // From the first duty command or start to the stop
-        volatile bool driven{ false };
+        PowerStage powerStage{ *this };
+        PowerStageTrip<PowerStage> powerStageTrip{ powerStage };
         foc::LowSideShuntReadout shuntReadout{ Peripheral::maxReadableDuty };
         infra::BoundedString::WithStorage<Resources::faultStatusSize> faultStatusString;
         hal::Hertz pwmBaseFrequency{ 20000 };

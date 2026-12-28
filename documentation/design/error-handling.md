@@ -2,7 +2,7 @@
 title: "Error Handling Design"
 type: design
 status: stable
-version: 1.4.0
+version: 1.4.1
 component: "error-handling"
 date: 2026-12-27
 ---
@@ -12,7 +12,7 @@ date: 2026-12-27
 | Title     | Error Handling Design |
 | Type      | design                |
 | Status    | stable                |
-| Version   | 1.4.0                 |
+| Version   | 1.4.1                 |
 | Component | error-handling        |
 | Date      | 2026-12-27            |
 
@@ -155,6 +155,9 @@ Otherwise the answer is *clear*. A latched trip answers without reading the bus.
   condition that holds latches again at once. The platform then reports it as a fault at a start and leaves the gates
   off, so a start is never refused in silence. A fault can be cleared as soon as its condition is gone. This applies
   to the over-current trip of the section above as well.
+
+  The decisions to latch, report, clear and drive again are separate from the target's fault inputs, so host tests cover
+  them. The fault inputs and the comparators themselves need a test on the board.
 - **Emulated target** — reports the real status of the simulated board protection, driven by the
   plant's over-current, overvoltage and undervoltage trip levels.
 - **No protection wired** — the platform does not wire board protection, so there is no condition to observe.

@@ -39,6 +39,7 @@ target_sources(e_foc.platform_abstraction PRIVATE
     PlatformDiagnostics.cpp
     PlatformFactory.hpp
     PlatformFactory.cpp
+    PowerStageTrip.hpp
     QuadratureEncoderDecorator.hpp
 )
 add_subdirectory(test)
