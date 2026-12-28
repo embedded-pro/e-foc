@@ -10,7 +10,7 @@
 
 namespace supervision
 {
-    // Also covers the phases of a calibration and of an enable in which the power stage is off, which the control interrupt does not
+    // The control interrupt does not read the inputs while the power stage is off
     class InterlockMonitor
     {
     public:

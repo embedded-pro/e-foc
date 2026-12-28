@@ -93,7 +93,6 @@ namespace sil
         // Zero means no index channel
         uint32_t encoderIndexWidthCounts;
 
-        // Zero low time means that the input never falls.
         uint32_t enableInputLowDelayMs;
         uint32_t enableInputLowMs;
         uint32_t externalFaultInputLowDelayMs;

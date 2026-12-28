@@ -13,12 +13,10 @@ namespace application
         : public drivers::InterlockInputs
     {
     public:
-        // One disturbed sample does not stop the drive
         static constexpr uint8_t samplesToTrip{ 2 };
 
         explicit DriveInterlock(const Levels& levels);
 
-        // Called from the control interrupt
         template<class Trip>
         OPTIMIZE_FOR_SPEED void Supervise(Trip& trip);
 
@@ -40,8 +38,6 @@ namespace application
         uint8_t externalFaultLowSamples{ 0 };
         infra::Function<void()> onEnableLost;
     };
-
-    ////    Implementation    ////
 
     template<class Levels>
     DriveInterlock<Levels>::DriveInterlock(const Levels& levels)
