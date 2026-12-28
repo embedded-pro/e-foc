@@ -92,6 +92,7 @@ files. The builder numbers the chapters in the order the tables below list them.
 | [Service: Status LEDs](../design/service-leds.md)                                      | Green, amber and red LED patterns, blink codes of the latched faults                   |
 | [Service: Firmware Upgrade](../design/service-firmware-upgrade.md)                     | Receiving a firmware pack over CAN, checking it and restarting into the bootloader     |
 | [Error Handling](../design/error-handling.md)                                          | Error taxonomy, propagation, recovery, and safe-state entry                            |
+| [Drive Interlock Inputs](../design/drive-interlock-inputs.md)                          | Enable input and external fault input: cut, refusal, restart and defaults              |
 | [Watchdog](../design/watchdog.md)                                                      | Event dispatcher supervised by the MCU watchdog, power-stage cutoff on expiry          |
 | [Bootloader](../design/bootloader.md)                                                  | Flash layout, pack verification and decryption, installation, the check at every reset |
 | [Fault Supervision](../design/fault-supervision.md)                                    | Encoder loss and stall detection from the event loop, drive-wide settings              |

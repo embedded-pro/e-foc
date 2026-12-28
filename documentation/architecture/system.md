@@ -33,6 +33,7 @@ date: 2026-12-27
 - **Constraint**: No C++ exceptions. Error signalling uses status return values, `std::optional`, or asynchronous callbacks.
 - **Constraint**: The system targets 32-bit ARM microcontrollers. Host builds are supported for unit testing and simulation only.
 - **Constraint**: Operation above base speed (field weakening) is not supported; it would need a flux-weakening setpoint on the torque interface.
+- **Constraint**: The system is not a safety-rated drive. No function meets a safety integrity or performance level. A machine that needs a safe stop for persons removes the motor supply with external safety equipment. See [#822](https://github.com/embedded-pro/e-foc/issues/822).
 - **Assumption**: A single motor is controlled per instantiation. Multi-motor configurations require multiple independent instantiations.
 - **Assumption**: The motor is a BLDC or PMSM (surface or interior permanent magnet) with a sinusoidal back-EMF profile suitable for FOC.
 - **Assumption**: Rotor position is measured by a quadrature encoder.

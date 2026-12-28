@@ -67,3 +67,21 @@
     linearly to zero over the board's derating span, in every control mode, and enter Fault with
     overtemperature at the board's temperature limit while Enabled. A failed temperature sensor
     shall count as a temperature at the limit.
+
+- id: REQ-PRO-008
+  title: The enable input stops the motor
+  status: draft
+  verification: [sil, hil, unit]
+  shall: >
+    With its enable input in use, the drive shall remove the motor's drive within 1 ms after the
+    input goes low or its wire opens, refuse to drive the motor while the input is low, and stay
+    stopped after the input returns until it receives a new command.
+
+- id: REQ-PRO-009
+  title: An external fault input stops the motor
+  status: draft
+  verification: [sil, hil, unit]
+  shall: >
+    With its external fault input in use, the drive shall remove the motor's drive and enter Fault
+    with an external fault within 1 ms after the input goes low or its wire opens, and refuse to
+    clear the fault while the input is low.
