@@ -238,7 +238,6 @@ TEST_F(SinusoidalInductanceEstimatorTest, recovers_inductance_within_1_percent_o
 
 TEST_F(SinusoidalInductanceEstimatorTest, fitQuality_drops_for_unexpected_signal)
 {
-    // If the current is a DC offset instead of a sinusoid at f_inj, coherence should be low.
     services::SinusoidalInductanceEstimator::Config config{
         hal::Hertz{ 700 }, hal::DutyCycle::FromPercent(15), 2, 5, 1, services::WindingConfiguration::Wye
     };
@@ -383,7 +382,6 @@ TEST_F(SinusoidalInductanceEstimatorTest, overcurrent_on_phase_b_also_aborts)
         foc::Ampere{ -(drivers::ThreePhaseInverterMock::defaultMaxCurrent + 1.0f) },
         foc::Ampere{ 0.0f } });
 
-    // No further PWM injection after abort
     driverMock.TriggerPhaseCurrentsCallback(foc::PhaseCurrents{
         foc::Ampere{ 0.0f }, foc::Ampere{ 0.0f }, foc::Ampere{ 0.0f } });
     ExecuteAllActions();

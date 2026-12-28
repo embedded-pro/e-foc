@@ -18,7 +18,6 @@ namespace application
         static hal::ComparatorBaseStm::Config ComparatorConfig();
 
         hal::DigitalToAnalogPinImplStm threshold;
-        // The bus-voltage sampling owns the input pin, which stays analog for both
         std::optional<hal::SynchronousComparatorStm> comparator;
     };
 }

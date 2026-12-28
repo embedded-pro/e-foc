@@ -6,7 +6,6 @@ namespace
 {
     using Reason = application::PlatformFactory::BoardProtectionReason;
 
-    // A trip latches, turns the outputs off, and latches again on a clear while its condition holds
     class PowerStageFake
     {
     public:

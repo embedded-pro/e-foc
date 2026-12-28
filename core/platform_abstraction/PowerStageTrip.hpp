@@ -5,7 +5,7 @@
 
 namespace application
 {
-    // The control interrupt and the event loop both call this; PowerStage is a template parameter to keep virtual calls off that path
+    // Called from the control interrupt and from the event loop.
     template<class PowerStage>
     class PowerStageTrip
     {
@@ -14,13 +14,11 @@ namespace application
 
         explicit PowerStageTrip(PowerStage& powerStage);
 
-        // Before each command that enables the outputs
         OPTIMIZE_FOR_SPEED bool MayDrive();
-        // After each such command: it enables the outputs again, also when a trip came during it
+        // A command enables the outputs again, also when a trip came during it.
         OPTIMIZE_FOR_SPEED void OutputsEnabled();
         OPTIMIZE_FOR_SPEED bool Tripped() const;
 
-        // At each current sample; true while a hardware trip is latched
         OPTIMIZE_FOR_SPEED bool ReportHardwareTrip();
         void Trip(Reason reason);
         void TripWithoutReport();
@@ -33,11 +31,8 @@ namespace application
 
         PowerStage& powerStage;
         volatile bool tripped{ false };
-        // From the first command to the stop or a new configuration
         volatile bool driven{ false };
     };
-
-    ////    Implementation    ////
 
     template<class PowerStage>
     PowerStageTrip<PowerStage>::PowerStageTrip(PowerStage& powerStage)

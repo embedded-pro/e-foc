@@ -20,8 +20,6 @@ namespace integration
         bool WaitForPrompt(std::chrono::milliseconds timeout = std::chrono::milliseconds{ 1000 });
         bool WaitForRestart(const std::string& bannerLine, std::chrono::milliseconds timeout);
 
-        // Counts every line the target printed, including those an interactor dropped since, so a mark taken
-        // before a command still names the first line of its answer.
         std::size_t CapturedLineCount() const;
         std::optional<std::string> LastCapturedLineWith(std::size_t fromMark, const std::string& needle) const;
 

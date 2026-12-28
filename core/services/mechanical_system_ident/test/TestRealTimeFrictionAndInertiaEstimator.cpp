@@ -40,13 +40,7 @@ namespace
     constexpr uint32_t substeps{ 20 };
     constexpr float currentLoopTimeConstant{ 1e-4f };
 
-    // A rotor under a speed loop, proportional with the rotor's friction fed forward or proportional-integral without it,
-    // sampled substeps times per outer-loop window through an encoder of the given
-    // counts (zero for a continuous one), the way the control interrupt accumulates its windows. The current follows
-    // its reference through a current loop, as a winding's does, and the position and the current are sampled at the
-    // same instant, the start of each step. The sampled current can carry white noise, and the shaft a torque
-    // disturbance the model does not know of, drawn anew for each window, and a cogging torque that follows the angle. The
-    // viscous friction can start only above a knee speed, as the rig's does.
+    // The disturbances are ones the model does not know of; zero encoder counts mean a continuous encoder.
     class WindowedRotorRun
     {
     public:

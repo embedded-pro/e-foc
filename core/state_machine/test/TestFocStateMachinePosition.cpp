@@ -328,7 +328,6 @@ TEST_F(FocStateMachinePositionTest, calibrate_from_enabled_is_rejected)
     EXPECT_TRUE(std::holds_alternative<state_machine::Enabled>(sm.CurrentState()));
 }
 
-// Without its own mechanical identification, position mode could never be commissioned on the production target.
 TEST_F(FocStateMachinePositionTest, no_mech_ident_override_uses_its_own_identification)
 {
     GivenFaultNotifierRegistered();
@@ -1965,8 +1964,6 @@ TEST_F(FocStateMachinePositionAutoTest, clear_cal_invalidate_failure_callback_af
 
 namespace
 {
-    // Position mode shares the outer-loop calibration path with speed mode; this double proves the shared
-    // path reaches the position cascade too.
     class RecordingPositionCascade
         : public foc::PositionCascade
     {

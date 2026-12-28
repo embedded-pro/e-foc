@@ -532,7 +532,6 @@ TEST_F(ElectricalParametersIdentificationTest, estimate_rl_resistance_fails_call
     bool doneCalled = false;
     services::ElectricalParametersIdentification::ResistanceInductanceResult capturedResult{};
 
-    // First PhaseCurrentsReady: ResistanceEstimator start (no-op callback), second: settle-timer-triggered measurement
     EXPECT_CALL(driverMock, PhaseCurrentsReady(::testing::_, ::testing::_))
         .WillOnce(::testing::Return())
         .WillOnce([this](hal::Hertz, const infra::Function<void(foc::PhaseCurrents)>& cb)
@@ -550,7 +549,6 @@ TEST_F(ElectricalParametersIdentificationTest, estimate_rl_resistance_fails_call
 
     ForwardTime(std::chrono::milliseconds{ 100 });
 
-    // Feed zero current so steadyStateCurrent <= 0.0f → ResistanceEstimator returns nullopt
     for (std::size_t i = 0; i < numberOfSamples; ++i)
         driverMock.TriggerPhaseCurrentsCallback(foc::PhaseCurrents{
             foc::Ampere{ 0.0f }, foc::Ampere{ 0.0f }, foc::Ampere{ 0.0f } });
@@ -577,7 +575,6 @@ TEST_F(ElectricalParametersIdentificationTest, estimate_rl_resistance_succeeds_t
     bool doneCalled = false;
     services::ElectricalParametersIdentification::ResistanceInductanceResult capturedResult{};
 
-    // PhaseCurrentsReady calls: resistance start (no-op), settled measurement, then inductance injection
     EXPECT_CALL(driverMock, PhaseCurrentsReady(::testing::_, ::testing::_))
         .WillOnce(::testing::Return())
         .WillOnce([this](hal::Hertz, const infra::Function<void(foc::PhaseCurrents)>& cb)

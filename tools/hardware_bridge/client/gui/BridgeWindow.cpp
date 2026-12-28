@@ -22,7 +22,6 @@ namespace tool
         setCentralWidget(central);
         auto* root = new QVBoxLayout(central);
 
-        // --- Connection bar ---
         auto* connGroup = new QGroupBox("Connection");
         auto* connLayout = new QHBoxLayout(connGroup);
 

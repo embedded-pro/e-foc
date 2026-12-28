@@ -19,7 +19,6 @@ namespace
         return 2.0f * std::numbers::pi_v<float> / static_cast<float>(countsPerRevolution);
     }
 
-    // Samples a trajectory sample by sample into outer-loop windows, the way the control interrupt does.
     class TrajectoryWindows
     {
     public:
@@ -51,8 +50,7 @@ namespace
         bool primed{ false };
     };
 
-    // The observation computed directly from the samples of the three observation windows that start at the given
-    // sample: window-mean second difference and the current weighted by the quadratic B-spline, sample by sample.
+    // Window-mean second difference, and the current weighted by the quadratic B-spline, sample by sample.
     services::MechanicalObservation Expected(const std::function<float(float)>& position, const std::function<float(float)>& current, uint32_t firstSample)
     {
         std::array<float, 3> means{};

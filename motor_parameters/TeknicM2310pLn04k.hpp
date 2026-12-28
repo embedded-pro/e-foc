@@ -4,10 +4,7 @@
 
 namespace foc
 {
-    // Teknic M-2310P-LN-04K, the motor of the TI 2MTR-DYNO and NXP FRDM-MC kits (40 V bus, 6000 rpm,
-    // 0.274 N·m). Per-phase R and L from the 0.72 Ω / 0.40 mH line-to-line datasheet values, flux from
-    // 4.64 Vpk/krpm line-to-line, J from 0.001 oz·in·s². B is not published and is assumed.
-    // Sources and derivation: documentation/theory/foc-plant-models.md, "Reference motors".
+    // Per-phase values, B is assumed. Sources and derivation: documentation/theory/foc-plant-models.md.
     struct M_2310P_LN_04K
     {
         static inline const foc::Volts ratedSupply{ 40.0f };

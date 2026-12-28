@@ -16,7 +16,6 @@ namespace bootloader
         : public ApplicationStarter
     {
     public:
-        // The pack and the journal regions are addresses in the external flash
         BootloaderPlatform(infra::ConstByteRange packRegion, infra::ConstByteRange journalRegion, infra::ConstByteRange slotRegion);
 
         hal::SynchronousFlash& PackFlash();

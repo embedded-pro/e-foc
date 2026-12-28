@@ -33,8 +33,6 @@ namespace
 
 namespace tool
 {
-    // --- SerialObserver ---
-
     BridgeController::SerialObserver::SerialObserver(BridgeController& owner, TcpClient& client)
         : TcpClientObserver(client)
         , parent(owner)
@@ -58,8 +56,6 @@ namespace tool
             Qt::QueuedConnection);
     }
 
-    // --- CanObserver ---
-
     BridgeController::CanObserver::CanObserver(BridgeController& owner, TcpClient& client)
         : TcpClientObserver(client)
         , parent(owner)
@@ -82,8 +78,6 @@ namespace tool
             },
             Qt::QueuedConnection);
     }
-
-    // --- BridgeController ---
 
     BridgeController::BridgeController(QObject* parent)
         : QObject(parent)

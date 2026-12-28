@@ -15,10 +15,6 @@ namespace
         float currentNoise{ 0.0f };
     };
 
-    // A winding under a d-axis current loop, driven by the square-wave reference and averaged over each outer-loop
-    // window as the control interrupt does. Every current sample, the one the loop regulates on included, can carry
-    // white sensor noise.
-
     class WindowedWindingRun
     {
     public:

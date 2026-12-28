@@ -2287,8 +2287,6 @@ TEST_F(FocStateMachineSpeedTest, has_pending_async_work_true_when_electrical_ide
 
 namespace
 {
-    // Records what the state machine pushes into the live cascade, so a test can tell whether the loops were
-    // configured before identification was allowed to excite them, and what was left behind afterwards.
     class RecordingSpeedCascade
         : public foc::SpeedCascade
     {
@@ -2317,8 +2315,6 @@ namespace
 
     using RecordingSpeedController = foc::FocController<RecordingSpeedCascade>;
 
-    // Refuses the plant it is handed while still being a real cascade, so a test can check what the state
-    // machine leaves behind when the controller rejects the pending electrical model.
     class RefusingSpeedCascade
         : public RecordingSpeedCascade
     {
@@ -2677,8 +2673,7 @@ TEST_F(FocStateMachineSpeedIdentificationTest, an_emergency_stop_during_identifi
     auto sm = CreateRecordingStateMachine();
     auto& cascade = sm.GetController();
 
-    // The service only reports itself running once the step has actually started it; entering Calibrating
-    // is guarded on no async work being in flight, so it must not claim to be running before that.
+    // Entering Calibrating is refused while asynchronous work is in flight.
     bool identificationInFlight = false;
 
     EXPECT_CALL(mechIdentMock, EstimateFrictionAndInertia(_, _, _, _))
@@ -2720,9 +2715,7 @@ TEST_F(FocStateMachineSpeedIdentificationTest, a_refused_electrical_model_still_
     ASSERT_TRUE(std::holds_alternative<state_machine::Fault>(sm.CurrentState()));
     EXPECT_GE(cascade.electricalConfigurations, 2u);
     EXPECT_NEAR(cascade.lastElectrical.resistance.Value(), 0.5f, 1e-6f);
-    // The identified resistance happens to equal the stored one, so the value alone cannot show the
-    // restore ran. Boot configures the mechanics once; a second configuration can only come from the
-    // restore, since the refused electrical model stops the step before the provisional plant is applied.
+    // The restored resistance equals the identified one, so only a second mechanical configuration proves the restore.
     EXPECT_GE(cascade.mechanicalConfigurations, 2u);
     EXPECT_NEAR(cascade.lastMechanical.inertia.Value(), 0.01f, 1e-6f);
 }
