@@ -13,6 +13,7 @@ namespace services
         constexpr uint8_t undervoltageFlashes = 6;
         constexpr uint8_t motionFlashes = 7;
         constexpr uint8_t commandTimeoutFlashes = 8;
+        constexpr uint8_t externalFaultFlashes = 9;
 
         LedPattern Heartbeat()
         {
@@ -62,6 +63,8 @@ namespace services
                     return FaultCodeFlashes(motionFlashes);
                 case FaultCode::commandTimeout:
                     return FaultCodeFlashes(commandTimeoutFlashes);
+                case FaultCode::externalFault:
+                    return FaultCodeFlashes(externalFaultFlashes);
                 default:
                     return LedPattern::Steady();
             }

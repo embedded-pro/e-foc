@@ -42,6 +42,8 @@ namespace
             return can::FocFaultCode::commandTimeout;
         if (name == "position-limit")
             return can::FocFaultCode::positionLimit;
+        if (name == "external")
+            return can::FocFaultCode::externalFault;
         return std::nullopt;
     }
 

@@ -44,6 +44,9 @@ namespace sil
         void ArmIndex();
         bool IndexSeen() const;
 
+        bool EnableHigh() const;
+        bool ExternalFaultHigh() const;
+
         foc::ThreePhaseMotorModel& Model();
 
     private:

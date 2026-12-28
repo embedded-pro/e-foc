@@ -12,12 +12,29 @@ namespace sil
 
     foc::PlantResponseSample PlantSampleAt(foc::ThreePhaseMotorModel& model, uint32_t tick);
 
+    class InputPulse
+    {
+    public:
+        void Configure(uint32_t delayMs, uint32_t lowMs, uint32_t baseHz);
+        void Begin();
+        void Fire(uint32_t tick);
+        bool High() const;
+
+    private:
+        foc::OneShotDelay fall;
+        foc::OneShotDelay rise;
+        volatile bool high{ true };
+    };
+
     class PlantEvents
     {
     public:
         void Configure(const SilPlantConfig& plant, uint32_t baseHz);
         void Begin();
         void Fire(uint32_t tick, foc::ThreePhaseMotorModel& model, foc::ThreePhaseMotorModel::FaultInjectionConfig& activeFaults, PlantRecorder& recorder);
+
+        bool EnableHigh() const;
+        bool ExternalFaultHigh() const;
 
     private:
         foc::OneShotDelay torqueStep;
@@ -26,6 +43,8 @@ namespace sil
         foc::OneShotDelay supplyStep;
         foc::OneShotDelay shaftGrip;
         foc::OneShotDelay shaftHold;
+        InputPulse enableInput;
+        InputPulse externalFaultInput;
         foc::NewtonMeter torqueStepTorque{ 0.0f };
         foc::RadiansPerSecond shaftTurnSpeed{ 0.0f };
         float supplyStepScale{ 0.0f };

@@ -178,7 +178,7 @@ namespace
             return can::focParameters.size() - WritableParameterCount();
         }
 
-        static constexpr std::size_t readWithTheStatus{ 3 };
+        static constexpr std::size_t readWithTheStatus{ 5 };
 
         bool Queried(can::FocParameter parameter) const
         {
@@ -961,7 +961,7 @@ TEST_F(TestCanCommandClient, the_status_of_a_compatible_node_is_read_every_secon
     EXPECT_EQ(readWithTheStatus, Count(can::focQueryParameterId));
 }
 
-TEST_F(TestCanCommandClient, each_status_asks_whether_the_target_is_reached_the_winding_temperature_and_whether_the_drive_is_homed)
+TEST_F(TestCanCommandClient, each_status_asks_for_the_target_the_winding_temperature_the_homed_flag_and_the_interlock_inputs)
 {
     RecordSends();
     BringCompatible(1);
@@ -971,10 +971,12 @@ TEST_F(TestCanCommandClient, each_status_asks_whether_the_target_is_reached_the_
     ForwardTime(CanCommandClient::statusRefreshInterval);
     AnswerAllReads();
 
-    EXPECT_EQ((std::vector<uint8_t>{ can::focRequestTelemetryId, can::focQueryParameterId, can::focQueryParameterId, can::focQueryParameterId }), SentTypes());
+    EXPECT_EQ((std::vector<uint8_t>{ can::focRequestTelemetryId, can::focQueryParameterId, can::focQueryParameterId, can::focQueryParameterId, can::focQueryParameterId, can::focQueryParameterId }), SentTypes());
     EXPECT_TRUE(Queried(can::FocParameter::targetReached));
     EXPECT_TRUE(Queried(can::FocParameter::windingTemperature));
     EXPECT_TRUE(Queried(can::FocParameter::homed));
+    EXPECT_TRUE(Queried(can::FocParameter::enableInputState));
+    EXPECT_TRUE(Queried(can::FocParameter::externalFaultInputState));
 }
 
 TEST_F(TestCanCommandClient, a_status_read_is_not_queued_twice)

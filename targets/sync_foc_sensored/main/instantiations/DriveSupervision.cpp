@@ -68,6 +68,15 @@ namespace application
             {
                 Raise(code);
             } }
+        , interlock{ [this]()
+            {
+                this->hardware.Tracer().Trace() << "[ILK] Enable input low: motor stopped";
+                Control().Drive().ActiveStateMachine().CmdEmergencyStop();
+            },
+            [this](state_machine::FaultCode code)
+            {
+                Raise(code);
+            } }
     {}
 
     void DriveSupervision::AttachPeakCurrent()
@@ -204,6 +213,15 @@ namespace application
             {
                 return supervision::PositionLimitSettingsFrom(Control().Config());
             });
+    }
+
+    void DriveSupervision::SuperviseInterlock(drivers::InterlockInputs& inputs)
+    {
+        interlock.Attach([this]() -> const state_machine::FocStateMachineBase&
+            {
+                return Control().Drive().ActiveStateMachine();
+            });
+        interlock.Enable(inputs);
     }
 
     void DriveSupervision::CommandAccepted()

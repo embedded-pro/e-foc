@@ -26,6 +26,7 @@ target_sources(e_foc.supervision_test PRIVATE
     TestEncoderPlausibilityMonitor.cpp
     TestFollowingErrorMonitor.cpp
     TestI2tThermalModel.cpp
+    TestInterlockMonitor.cpp
     TestMotorOverload.cpp
     TestOverTemperature.cpp
     TestOverspeedMonitor.cpp

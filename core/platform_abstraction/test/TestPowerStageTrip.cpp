@@ -288,3 +288,25 @@ TEST_F(TestPowerStageTrip, a_stop_without_a_drive_does_not_report_a_stale_trip)
 
     EXPECT_TRUE(powerStage.reports.empty());
 }
+
+TEST_F(TestPowerStageTrip, a_trip_after_a_cut_without_a_report_is_reported_once)
+{
+    Command();
+    trip.TripWithoutReport();
+
+    trip.Trip(Reason::externalFault);
+    trip.Trip(Reason::overCurrent);
+
+    EXPECT_THAT(powerStage.reports, testing::ElementsAre(Reason::externalFault));
+}
+
+TEST_F(TestPowerStageTrip, a_trip_is_reported_again_after_a_stop)
+{
+    Command();
+    trip.Trip(Reason::overCurrent);
+    Stop();
+    Command();
+    trip.Trip(Reason::overCurrent);
+
+    EXPECT_EQ(powerStage.reports.size(), 2u);
+}

@@ -129,7 +129,8 @@ Scope: host tools that people install and run, GUI or console.
     builder (`BuildNvmImage`) and plant calibration (`CalibratedFor`), shared by harnesses and the virtual motor.
   - `core/foc/instantiations/` — concrete wiring (`Runner`, `FocController`).
   - `core/platform_abstraction/` — `PlatformFactory` and hardware ports (`drivers::ThreePhaseInverter`,
-    `drivers::Encoder`) in `interfaces/Drivers.hpp`; `LowSideShuntWindow.hpp` for low-side shunt boards.
+    `drivers::Encoder`) in `interfaces/Drivers.hpp`; `LowSideShuntWindow.hpp` for low-side shunt boards;
+    `PowerStageTrip.hpp` and `DriveInterlock.hpp`, the trip and interlock logic the boards share.
   - `core/state_machine/` — motor lifecycle FSM (`Idle` → `Calibrating` → `Ready` ⇄ `Enabled`, `Fault`) on EmIL
     `services::TableStateMachine`: `std::variant` states and events (`FocStateMachineEvents.hpp`), table in
     `FocLifecycleTable`. It registers no terminal commands: `sync_foc_sensored` is commanded over CAN only; only

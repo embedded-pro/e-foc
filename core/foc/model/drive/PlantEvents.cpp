@@ -24,6 +24,41 @@ namespace sil
         return foc::PlantResponseSample{ tick, mechanics.Speed().Value(), mechanics.Angle().Value(), dq.q, dq.d, mechanics.ExternalTorque().Value() };
     }
 
+    void InputPulse::Configure(uint32_t delayMs, uint32_t lowMs, uint32_t baseHz)
+    {
+        fall.Configure(TicksAfter(lowMs != 0, delayMs, baseHz));
+        rise.Configure(TicksAfter(lowMs != 0, uint64_t{ delayMs } + lowMs, baseHz));
+    }
+
+    void InputPulse::Begin()
+    {
+        fall.Begin();
+        rise.Begin();
+    }
+
+    void InputPulse::Fire(uint32_t tick)
+    {
+        if (fall.Fire(tick))
+            high = false;
+        if (rise.Fire(tick))
+            high = true;
+    }
+
+    bool InputPulse::High() const
+    {
+        return high;
+    }
+
+    bool PlantEvents::EnableHigh() const
+    {
+        return enableInput.High();
+    }
+
+    bool PlantEvents::ExternalFaultHigh() const
+    {
+        return externalFaultInput.High();
+    }
+
     void PlantEvents::Configure(const SilPlantConfig& plant, uint32_t baseHz)
     {
         torqueStepTorque = foc::NewtonMeter{ plant.torqueStepNm };
@@ -42,6 +77,9 @@ namespace sil
         shaftTurnSpeed = foc::RadiansPerSecond{ plant.shaftTurnRadians * 1000.0f / static_cast<float>(turnMs) };
         shaftGrip.Configure(TicksAfter(gripped, plant.shaftGripDelayMs, baseHz));
         shaftHold.Configure(TicksAfter(gripped, uint64_t{ plant.shaftGripDelayMs } + turnMs, baseHz));
+
+        enableInput.Configure(plant.enableInputLowDelayMs, plant.enableInputLowMs, baseHz);
+        externalFaultInput.Configure(plant.externalFaultInputLowDelayMs, plant.externalFaultInputLowMs, baseHz);
     }
 
     void PlantEvents::Begin()
@@ -52,6 +90,8 @@ namespace sil
         supplyStep.Begin();
         shaftGrip.Begin();
         shaftHold.Begin();
+        enableInput.Begin();
+        externalFaultInput.Begin();
     }
 
     void PlantEvents::Fire(uint32_t tick, foc::ThreePhaseMotorModel& model, foc::ThreePhaseMotorModel::FaultInjectionConfig& activeFaults, PlantRecorder& recorder)
@@ -80,6 +120,9 @@ namespace sil
             activeFaults.supplyVoltageScale = supplyStepScale;
             foc::InjectFaults(model, activeFaults);
         }
+
+        enableInput.Fire(tick);
+        externalFaultInput.Fire(tick);
 
         if (shaftGrip.Fire(tick))
             model.Mechanics().Grip(shaftTurnSpeed);

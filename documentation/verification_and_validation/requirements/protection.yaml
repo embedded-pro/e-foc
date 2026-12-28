@@ -70,7 +70,7 @@
 
 - id: REQ-PRO-008
   title: The enable input stops the motor
-  status: draft
+  status: implemented
   verification: [sil, hil, unit]
   shall: >
     With its enable input in use, the drive shall remove the motor's drive within 1 ms after the
@@ -79,9 +79,9 @@
 
 - id: REQ-PRO-009
   title: An external fault input stops the motor
-  status: draft
+  status: implemented
   verification: [sil, hil, unit]
   shall: >
-    With its external fault input in use, the drive shall remove the motor's drive and enter Fault
-    with an external fault within 1 ms after the input goes low or its wire opens, and refuse to
-    clear the fault while the input is low.
+    With its external fault input in use, a drive that runs or calibrates shall remove the motor's
+    drive within 1 ms after the input goes low or its wire opens and enter Fault with an external
+    fault. The drive shall refuse to clear that fault and to drive the motor while the input is low.

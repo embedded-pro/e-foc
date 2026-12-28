@@ -46,8 +46,20 @@ namespace application
         homingRequired = required;
     }
 
+    bool OperationFlow::IsRunPermitted() const
+    {
+        if (faultController.IsRunPermitted())
+            return true;
+
+        env.tracer.Trace() << "[SM] Refused: an interlock input is low";
+        return false;
+    }
+
     bool OperationFlow::IsEnableAllowed(const state_machine::Ready& ready)
     {
+        if (!IsRunPermitted())
+            return false;
+
         faultController.SampleCondition();
 
         if (faultController.IsLatched())
@@ -135,7 +147,7 @@ namespace application
 
     void OperationFlow::RefuseAfterIndexSearch()
     {
-        env.pending.Complete(state_machine::CommandResult::calibrationFailed);
+        env.pending.Complete(IsRunPermitted() ? state_machine::CommandResult::calibrationFailed : state_machine::CommandResult::rejected);
     }
 
     void OperationFlow::AbandonEnablePreparation()

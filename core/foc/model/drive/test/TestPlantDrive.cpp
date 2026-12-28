@@ -406,3 +406,22 @@ TEST(TestPlantDrive, without_a_sense_chain_the_zero_vector_slopes_leave_the_samp
 
     ExpectShiftedBy(drive, 0.0f, 0.0f, 0.0f);
 }
+
+TEST(TestPlantDrive, an_interlock_input_falls_after_its_delay_and_returns_after_its_low_time)
+{
+    auto plant = Description();
+    plant.enableInputLowDelayMs = 2;
+    plant.enableInputLowMs = 3;
+    sil::PlantDrive drive{ plant, defaults };
+    drive.Start();
+
+    RunTicks(drive, ticksPerMillisecond);
+    EXPECT_TRUE(drive.EnableHigh());
+
+    RunTicks(drive, 2 * ticksPerMillisecond);
+    EXPECT_FALSE(drive.EnableHigh());
+    EXPECT_TRUE(drive.ExternalFaultHigh());
+
+    RunTicks(drive, 3 * ticksPerMillisecond);
+    EXPECT_TRUE(drive.EnableHigh());
+}

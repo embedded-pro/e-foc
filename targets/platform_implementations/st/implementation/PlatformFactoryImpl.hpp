@@ -7,6 +7,7 @@
 #include MOTOR_BOARD_CHARACTERISTICS_HEADER
 #include "can-lite/core/MonitoredCan.hpp"
 #include "core/platform_abstraction/AdcPhaseCurrentMeasurement.hpp"
+#include "core/platform_abstraction/DriveInterlock.hpp"
 #include "core/platform_abstraction/EncoderZero.hpp"
 #include "core/platform_abstraction/LowSideShuntWindow.hpp"
 #include "core/platform_abstraction/PlatformFactory.hpp"
@@ -72,6 +73,7 @@ namespace application
         hal::GpioPin& FailureLed() override;
         bool HasWarningLed() const override;
         std::optional<PowerStageThermometer> PowerStageTemperature() override;
+        std::optional<std::reference_wrapper<drivers::InterlockInputs>> Interlock() override;
         uint8_t BoardId() const override;
         BoardKind GetBoardKind() const override;
         hal::Hertz SystemClock() const override;
@@ -219,6 +221,7 @@ namespace application
             hal::DacStm tripThresholds{ Peripheral::OvercurrentDacIndex };
             OverCurrentTrip overCurrentTrip{ tripThresholds };
             BoardPeripherals board{ tripThresholds };
+            DriveInterlock<BoardPeripherals> interlock{ board };
             std::optional<hal::PwmStm> pwm;
             std::optional<QuadratureEncoderDecoratorImpl<hal::SynchronousQuadratureEncoderStm>> encoder;
             std::optional<services::MonitoredCanImpl<hal::FdCanStm::WithMaxRxBuffer<Resources::canReceiveBufferSize>>> canBus;

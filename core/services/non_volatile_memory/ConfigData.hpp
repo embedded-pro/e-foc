@@ -99,7 +99,10 @@ namespace services
         uint8_t recalibrationMode = 0;
         uint8_t homingRequired = 0;
         uint8_t positionCircular = 0;
-        std::array<uint8_t, 3> reserved{};
+        // Inverted, so that the zero of an older record and of the defaults means used
+        uint8_t enableInputUnused = 0;
+        uint8_t externalFaultInputUsed = 0;
+        std::array<uint8_t, 1> reserved{};
     };
 
     static_assert(sizeof(ConfigData) == 192, "ConfigData layout must be free of implicit padding");

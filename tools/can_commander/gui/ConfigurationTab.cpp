@@ -18,6 +18,7 @@ namespace tool
         BuildSupplyLimitsGroup();
         BuildQuickStopGroup();
         BuildRecalibrationGroup();
+        BuildInterlockGroup();
         Content().addStretch();
 
         Refresh();
@@ -179,6 +180,19 @@ namespace tool
         auto* note = new QLabel("Speed and position mode re-estimate the motor while it runs. On command redesigns the loops from "
                                 "the settled estimates when Recalibrate is pressed on the Diagnostics tab; Automatic does it at every "
                                 "stop. The loops never change while the motor runs. Stored at once.");
+        note->setWordWrap(true);
+        form.addRow(note);
+    }
+
+    void ConfigurationTab::BuildInterlockGroup()
+    {
+        QGroupBox* group{ nullptr };
+        auto& form = AddGroup("Interlock Inputs", group);
+        AddEditors(form, InterlockSettings());
+
+        auto* note = new QLabel("For a controller with an enable terminal. These inputs are not a certified safe stop: to protect "
+                                "people, cut the motor supply with external safety equipment. Other controllers refuse to turn "
+                                "them on. Stored at once, with the motor stopped.");
         note->setWordWrap(true);
         form.addRow(note);
     }

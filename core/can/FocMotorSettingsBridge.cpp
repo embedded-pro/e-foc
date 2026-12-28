@@ -128,6 +128,8 @@ namespace can
 
         if (GroupOf(parameter) == ParameterGroup::motor)
             controlMode.Tunings().SetMotorParameter(ToMotorParameter(parameter), value, completed);
+        else if (GroupOf(parameter) == ParameterGroup::interlock)
+            SetInterlockSetting(parameter, value != 0.0f);
         else if (IsStoredSetting(parameter))
             SetStoredSetting(parameter, value);
         else
@@ -188,6 +190,10 @@ namespace can
                 return HeldMotionReading(parameter);
             case ParameterGroup::thermal:
                 return HeldWindingTemperature();
+            case ParameterGroup::interlock:
+                return FocParameterValue{ interlock != nullptr && IsInterlockUsed(controlMode.Config(), parameter) ? 1.0f : 0.0f, false };
+            case ParameterGroup::interlockState:
+                return HeldInterlockState(parameter);
             default:
                 return HeldLoopSetting(parameter);
         }
@@ -201,6 +207,20 @@ namespace can
     void FocMotorSettingsBridge::ReportTargetReached(const infra::Function<bool()>& isReached)
     {
         targetReached = isReached;
+    }
+
+    void FocMotorSettingsBridge::ServeInterlock(drivers::InterlockInputs& inputs)
+    {
+        interlock = &inputs;
+    }
+
+    FocParameterValue FocMotorSettingsBridge::HeldInterlockState(FocParameter parameter) const
+    {
+        if (interlock == nullptr)
+            return FocParameterValue{ 0.0f, false };
+
+        const auto state = parameter == FocParameter::enableInputState ? interlock->EnableInput() : interlock->ExternalFaultInput();
+        return FocParameterValue{ static_cast<float>(state), false };
     }
 
     FocParameterValue FocMotorSettingsBridge::HeldCalibrationReading(FocParameter parameter) const
@@ -352,6 +372,40 @@ namespace can
                     controlMode.Commands().ApplyLimits();
                 }
 
+                CompleteParameter(status == services::NvmStatus::Ok ? state_machine::SettingResult::ok : state_machine::SettingResult::nvmFailed);
+            });
+    }
+
+    void FocMotorSettingsBridge::SetInterlockSetting(FocParameter parameter, bool used)
+    {
+        if (interlock == nullptr)
+        {
+            CompleteParameter(used ? state_machine::SettingResult::invalidParameters : state_machine::SettingResult::ok);
+            return;
+        }
+
+        const auto& state = controlMode.Drive().ActiveStateMachine().CurrentState();
+        if (state_machine::IsOperating(state) || std::holds_alternative<state_machine::Calibrating>(state))
+        {
+            CompleteParameter(state_machine::SettingResult::invalidState);
+            return;
+        }
+
+        if (controlMode.Drive().ActiveStateMachine().HasPendingAsyncWork())
+        {
+            CompleteParameter(state_machine::SettingResult::busy);
+            return;
+        }
+
+        previousStoredSetting = IsInterlockUsed(controlMode.Config(), parameter) ? 1.0f : 0.0f;
+        WriteInterlockSetting(controlMode.Config(), parameter, used);
+
+        controlMode.PersistConfig([this](services::NvmStatus status)
+            {
+                if (status != services::NvmStatus::Ok)
+                    WriteInterlockSetting(controlMode.Config(), pendingParameter, previousStoredSetting != 0.0f);
+
+                interlock->Use(InterlockUseFrom(controlMode.Config()));
                 CompleteParameter(status == services::NvmStatus::Ok ? state_machine::SettingResult::ok : state_machine::SettingResult::nvmFailed);
             });
     }

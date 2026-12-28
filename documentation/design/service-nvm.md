@@ -2,9 +2,9 @@
 title: "Service: Non-Volatile Memory"
 type: design
 status: draft
-version: 0.17.2
+version: 0.18.0
 component: service-nvm
-date: 2026-11-27
+date: 2026-12-28
 ---
 
 | Field     | Value                        |
@@ -12,9 +12,9 @@ date: 2026-11-27
 | Title     | Service: Non-Volatile Memory |
 | Type      | design                       |
 | Status    | draft                        |
-| Version   | 0.17.2                       |
+| Version   | 0.18.0                       |
 | Component | service-nvm                  |
-| Date      | 2026-11-27                   |
+| Date      | 2026-12-28                   |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -78,6 +78,10 @@ The configuration record's layout is at version 17. The circular-positioning tog
 Position) took its data from 188 to 192 bytes: one byte for the toggle and three reserved. A record written at
 version 16 therefore reads as a version mismatch. The configuration then returns to its defaults, which select
 linear position mode.
+
+The interlock settings ([Drive Interlock Inputs](drive-interlock-inputs.md)) took two of these reserved bytes without a
+new version. An older record holds zero there. The enable setting is stored as *unused*, so its zero means *used*, the
+default. Zero in the external fault setting means *unused*, also the default. An older record therefore stays valid.
 
 Version 16's quick-stop deceleration (`state-machine.md`, Quick Stop) took its data from 184 to 188 bytes. A record
 written at version 15 therefore reads as a version mismatch, and the configuration returns to its defaults.
@@ -379,6 +383,8 @@ The limits, with their ranges and defaults, are:
 - the temperature limit, 40–200 °C, default 120, with its margin, 1–50 K, default 15 (`fault-supervision.md` Part K)
 - the bus-voltage minimum and maximum, 0–100 V, both 0 (off) by default (`fault-supervision.md` Part L)
 - the quick-stop deceleration, 0–100 000 rad/s², 0 (the current limit) by default (`state-machine.md`, Quick Stop)
+- whether the enable input is used, *used* by default, and whether the external fault input is used, *unused* by default
+  ([Drive Interlock Inputs](drive-interlock-inputs.md) Part E)
 
 The tuning fields hold the operator's values as entered; a bandwidth of 0 asks the firmware to derive it.
 They are range-checked when they are written and again at boot. At boot, a value outside its range is replaced by

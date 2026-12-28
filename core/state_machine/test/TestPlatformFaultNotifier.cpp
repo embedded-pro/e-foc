@@ -1,5 +1,6 @@
 #include "can-lite/core/test/MonitoredCanMock.hpp"
 #include "core/platform_abstraction/DecimatingThreePhaseInverter.hpp"
+#include "core/platform_abstraction/test_doubles/InterlockInputsMock.hpp"
 #include "core/platform_abstraction/test_doubles/PlatformFactoryMock.hpp"
 #include "core/services/alignment/test_doubles/MotorAlignmentMock.hpp"
 #include "core/services/electrical_system_ident/test_doubles/ElectricalParametersIdentificationMock.hpp"
@@ -563,4 +564,45 @@ TEST_F(TestPlatformFaultNotifier, a_condition_that_reasserts_before_the_transiti
     sm.CmdClearFault();
 
     EXPECT_TRUE(std::holds_alternative<state_machine::Fault>(sm.CurrentState()));
+}
+
+TEST_F(TestPlatformFaultNotifier, a_board_without_interlock_inputs_permits_a_run)
+{
+    EXPECT_TRUE(faultNotifier->IsRunPermitted());
+}
+
+TEST_F(TestPlatformFaultNotifier, a_run_is_permitted_unless_an_interlock_input_in_use_is_low)
+{
+    using State = drivers::InterlockInputState;
+    StrictMock<drivers::InterlockInputsMock> inputs;
+    ON_CALL(platformFactory, Interlock()).WillByDefault(Return(std::ref<drivers::InterlockInputs>(inputs)));
+
+    struct Case
+    {
+        State enable;
+        State externalFault;
+        bool permitted;
+    };
+
+    for (const auto& [enable, externalFault, permitted] : { Case{ State::high, State::high, true }, Case{ State::high, State::notUsed, true }, Case{ State::notUsed, State::notUsed, true }, Case{ State::low, State::high, false }, Case{ State::high, State::low, false } })
+    {
+        EXPECT_CALL(inputs, EnableInput()).Times(AnyNumber()).WillRepeatedly(Return(enable));
+        EXPECT_CALL(inputs, ExternalFaultInput()).Times(AnyNumber()).WillRepeatedly(Return(externalFault));
+        EXPECT_EQ(faultNotifier->IsRunPermitted(), permitted);
+    }
+}
+
+TEST_F(TestPlatformFaultNotifier, an_external_fault_of_the_board_reaches_the_handler_as_external_fault)
+{
+    std::optional<state_machine::FaultCode> raised;
+    faultNotifier->Register([&raised](state_machine::FaultCode code)
+        {
+            raised = code;
+        },
+        [](state_machine::FaultCode) {});
+
+    platformFactory.RaiseBoardProtection(application::PlatformFactory::BoardProtectionReason::externalFault);
+
+    EXPECT_EQ(raised, state_machine::FaultCode::externalFault);
+    faultNotifier->Unregister();
 }

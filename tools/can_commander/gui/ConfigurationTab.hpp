@@ -28,6 +28,7 @@ namespace tool
         void BuildSupplyLimitsGroup();
         void BuildQuickStopGroup();
         void BuildRecalibrationGroup();
+        void BuildInterlockGroup();
 
         QLabel* stallWarning{ nullptr };
     };

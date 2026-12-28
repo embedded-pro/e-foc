@@ -2,6 +2,7 @@
 
 #include "core/foc/interfaces/Algorithms.hpp"
 #include "core/foc/interfaces/LoopTunings.hpp"
+#include "core/platform_abstraction/interfaces/Drivers.hpp"
 #include "core/services/non_volatile_memory/CalibrationData.hpp"
 #include "core/services/non_volatile_memory/ConfigData.hpp"
 #include "e-foc-protocol/contract/FocMotorMessages.hpp"
@@ -22,7 +23,9 @@ namespace can
         loopStatistics,
         platform,
         motion,
-        thermal
+        thermal,
+        interlock,
+        interlockState
     };
 
     ParameterGroup GroupOf(FocParameter parameter);
@@ -38,6 +41,10 @@ namespace can
     bool IsBandwidth(FocParameter parameter);
 
     services::MotorParameter ToMotorParameter(FocParameter parameter);
+
+    bool IsInterlockUsed(const services::ConfigData& config, FocParameter parameter);
+    void WriteInterlockSetting(services::ConfigData& config, FocParameter parameter, bool used);
+    drivers::InterlockUse InterlockUseFrom(const services::ConfigData& config);
 
     uint32_t StartupSettingOf(const services::ConfigData& config, FocParameter parameter);
     void WriteStartupSetting(services::ConfigData& config, FocParameter parameter, uint32_t value);

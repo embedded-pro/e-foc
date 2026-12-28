@@ -97,6 +97,10 @@ TEST_F(TestMotorSettings, splits_the_parameters_into_loops_motor_and_startup)
     EXPECT_EQ(FocParameter::homingRequired, HomingSettings().front().parameter);
     EXPECT_EQ(FocParameter::positionCircular, HomingSettings().back().parameter);
     EXPECT_EQ(2u, HomingSettings().size());
+    EXPECT_EQ(FocParameter::enableInput, InterlockSettings().front().parameter);
+    EXPECT_EQ(FocParameter::externalFaultInput, InterlockSettings().back().parameter);
+    EXPECT_EQ(FocParameter::enableInputState, InterlockReadings().front().parameter);
+    EXPECT_EQ(FocParameter::externalFaultInputState, InterlockReadings().back().parameter);
     EXPECT_EQ(FocParameter::currentOffsetA, Readings().front().parameter);
     EXPECT_EQ(FocParameter::stagedVersionPatch, Readings().back().parameter);
 }
@@ -127,8 +131,10 @@ TEST_F(TestMotorSettings, offers_for_editing_only_what_the_controller_accepts_an
     EXPECT_TRUE(std::ranges::all_of(Readings(), readOnly));
     EXPECT_TRUE(std::ranges::none_of(RecalibrationSettings(), readOnly));
     EXPECT_TRUE(std::ranges::none_of(HomingSettings(), readOnly));
+    EXPECT_TRUE(std::ranges::none_of(InterlockSettings(), readOnly));
+    EXPECT_TRUE(std::ranges::all_of(InterlockReadings(), readOnly));
     EXPECT_TRUE(std::ranges::all_of(RecalibrationReadings(), readOnly));
-    EXPECT_EQ(can::focParameters.size(), LoopSettings(FocControlLoop::current).size() + LoopSettings(FocControlLoop::speed).size() + LoopSettings(FocControlLoop::position).size() + MotorParameterSettings().size() + StartupSettings().size() + StreamSettings().size() + SupervisionSettings().size() + LimitSettings().size() + MotionProfileSettings().size() + TargetWindowSettings().size() + TravelLimitSettings().size() + ThermalSettings().size() + OverTemperatureSettings().size() + BusVoltageSettings().size() + QuickStopSettings().size() + Readings().size() + StatusReadings().size() + RecalibrationSettings().size() + RecalibrationReadings().size() + HomingSettings().size());
+    EXPECT_EQ(can::focParameters.size(), LoopSettings(FocControlLoop::current).size() + LoopSettings(FocControlLoop::speed).size() + LoopSettings(FocControlLoop::position).size() + MotorParameterSettings().size() + StartupSettings().size() + StreamSettings().size() + SupervisionSettings().size() + LimitSettings().size() + MotionProfileSettings().size() + TargetWindowSettings().size() + TravelLimitSettings().size() + ThermalSettings().size() + OverTemperatureSettings().size() + BusVoltageSettings().size() + QuickStopSettings().size() + Readings().size() + StatusReadings().size() + RecalibrationSettings().size() + RecalibrationReadings().size() + HomingSettings().size() + InterlockSettings().size() + InterlockReadings().size());
 }
 
 TEST_F(TestMotorSettings, the_on_off_settings_are_toggles)
@@ -137,6 +143,8 @@ TEST_F(TestMotorSettings, the_on_off_settings_are_toggles)
     EXPECT_TRUE(IsToggle(FocParameter::stallDetection));
     EXPECT_TRUE(IsToggle(FocParameter::homingRequired));
     EXPECT_TRUE(IsToggle(FocParameter::positionCircular));
+    EXPECT_TRUE(IsToggle(FocParameter::enableInput));
+    EXPECT_TRUE(IsToggle(FocParameter::externalFaultInput));
     EXPECT_FALSE(IsToggle(FocParameter::supervisionWindow));
     EXPECT_FALSE(IsToggle(FocParameter::polePairs));
     EXPECT_FALSE(IsToggle(FocParameter::resetCause));
@@ -436,4 +444,12 @@ TEST_F(TestMotorSettings, names_the_board_kind_the_controller_reports)
     EXPECT_EQ("Unknown", BoardKindName(8.0f));
     EXPECT_EQ("Unknown", BoardKindName(-1.0f));
     EXPECT_EQ("Unknown", BoardKindName(1.5f));
+}
+
+TEST_F(TestMotorSettings, names_the_interlock_input_states)
+{
+    EXPECT_EQ("Not used", InterlockStateName(0.0f));
+    EXPECT_EQ("Low", InterlockStateName(1.0f));
+    EXPECT_EQ("High", InterlockStateName(2.0f));
+    EXPECT_EQ("Unknown", InterlockStateName(7.0f));
 }

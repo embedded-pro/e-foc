@@ -3,7 +3,9 @@
 #include "can-lite/core/MonitoredCan.hpp"
 #include "core/foc/model/drive/BoardProtectionSimulator.hpp"
 #include "core/foc/model/drive/PlantDrive.hpp"
+#include "core/platform_abstraction/DriveInterlock.hpp"
 #include "core/platform_abstraction/PlatformFactory.hpp"
+#include "core/platform_abstraction/PowerStageTrip.hpp"
 #include "hal/cortex_m/InterruptCortex.hpp"
 #include "hal/cortex_m/SystemTickTimerService.hpp"
 #include "hal/interfaces/Gpio.hpp"
@@ -68,6 +70,7 @@ namespace application
         infra::BoundedConstString FaultStatus() const override;
         PlatformDiagnostics& Diagnostics() override;
         std::optional<services::FirmwareStaging> Staging() override;
+        std::optional<std::reference_wrapper<drivers::InterlockInputs>> Interlock() override;
         std::optional<std::reference_wrapper<drivers::EncoderIndex>> EncoderIndexChannel() override;
 
         void PhaseCurrentsReady(const infra::Function<void(foc::PhaseCurrents)>& onDone) override;
@@ -180,6 +183,18 @@ namespace application
 
         void ApplyPlantConfig();
 
+        struct PowerStage
+        {
+            static bool HardwareTripLatched();
+            static void ClearHardwareTrip();
+            static BoardProtectionReason TripReason();
+            void CutOutputs();
+            void Report(BoardProtectionReason reason);
+
+            sil::PlantDrive& drive;
+            infra::Function<void(BoardProtectionReason)> onProtection{};
+        };
+
         const std::optional<sil::SilPlantConfig> plantConfig;
         const ResetCause resetCause;
         infra::Function<void()> onInitialized;
@@ -203,6 +218,9 @@ namespace application
         GpioPinStub failurePin;
         BoardProtectionSimulator boardProtection;
         sil::PlantDrive drive;
+        PowerStage powerStage{ drive };
+        PowerStageTrip<PowerStage> powerStageTrip{ powerStage };
+        DriveInterlock<sil::PlantDrive> interlock{ drive };
         const foc::ThreePhaseMotorModel& plantModel{ drive.Model() };
         const foc::SimulatedEncoder& plantEncoder{ drive.Model().Encoder() };
         hal::SemihostingRecordFile::WithBuffer<1024> plantRecord{ fileSystem, "plant.rec" };

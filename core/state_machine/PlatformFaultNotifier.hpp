@@ -19,6 +19,7 @@ namespace state_machine
         void Raise(FaultCode code);
 
         FaultConditionState ConditionState() override;
+        bool IsRunPermitted() override;
 
     private:
         void Notify(FaultCode code);

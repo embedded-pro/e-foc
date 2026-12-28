@@ -8,6 +8,7 @@
 #include "core/foc/cascade/TurnHandover.hpp"
 #include "core/foc/interfaces/test_doubles/ExecutionMock.hpp"
 #include "core/platform_abstraction/interfaces/test_doubles/DriversMock.hpp"
+#include "core/platform_abstraction/test_doubles/InterlockInputsMock.hpp"
 #include "core/services/alignment/test_doubles/MotorAlignmentMock.hpp"
 #include "core/services/current_offsets/test_doubles/PhaseCurrentOffsetsMock.hpp"
 #include "core/services/electrical_system_ident/test_doubles/ElectricalParametersIdentificationMock.hpp"
@@ -427,6 +428,7 @@ namespace
         infra::ExecutionTimeStatistics loopMetrics;
         application::PlatformDiagnostics diagnostics{ loopMetrics };
         std::optional<can::FocMotorCanBridge> bridge;
+        testing::StrictMock<drivers::InterlockInputsMock> interlockMock;
 
         uint8_t lastSentMsgType{};
         std::size_t parameterResponsesSent{};
@@ -3283,4 +3285,112 @@ TEST_F(FocMotorCanBridgeTest, ResetModel_ThatIsNotStored_IsAPersistenceFailure)
     EXPECT_TRUE(categoryErrorSent);
     EXPECT_EQ(can::focResetModelId, lastCategoryErrorOriginCmd);
     EXPECT_EQ(can::FocMotorCategoryError::persistenceFailed, lastCategoryError);
+}
+
+TEST_F(FocMotorCanBridgeTest, SetParameter_EnableInputOff_IsStoredAndPutIntoForce)
+{
+    ConstructFixtureInReady();
+    bridge->ServeInterlock(interlockMock);
+    DispatchQueryParameter(can::FocParameter::enableInput);
+    ExpectAnswered(1.0f, false);
+
+    ExpectConfigSaved();
+    EXPECT_CALL(interlockMock, Use(drivers::InterlockUse{ false, false }));
+    DispatchSetParameter(can::FocParameter::enableInput, 0.0f);
+
+    ASSERT_TRUE(savedConfig.has_value());
+    EXPECT_EQ(savedConfig->enableInputUnused, uint8_t{ 1 });
+    ExpectAnswered(0.0f, false);
+}
+
+TEST_F(FocMotorCanBridgeTest, SetParameter_ExternalFaultInputOn_IsStoredAndPutIntoForce)
+{
+    ConstructFixtureInReady();
+    bridge->ServeInterlock(interlockMock);
+
+    ExpectConfigSaved();
+    EXPECT_CALL(interlockMock, Use(drivers::InterlockUse{ true, true }));
+    DispatchSetParameter(can::FocParameter::externalFaultInput, 1.0f);
+
+    EXPECT_EQ(savedConfig->externalFaultInputUsed, uint8_t{ 1 });
+    ExpectAnswered(1.0f, false);
+}
+
+TEST_F(FocMotorCanBridgeTest, SetParameter_EnableInputWhileTheDriveRuns_IsRefusedAndKeepsTheInputInUse)
+{
+    ConstructFixtureInReady();
+    bridge->ServeInterlock(interlockMock);
+    DispatchCommand(can::focStartId);
+    ResetCaptures();
+
+    DispatchSetParameter(can::FocParameter::enableInput, 0.0f);
+
+    ExpectAcknowledged(can::focSetParameterId, services::CanAckStatus::invalidState);
+    EXPECT_EQ(coordinator->Config().enableInputUnused, uint8_t{ 0 });
+    EXPECT_FALSE(savedConfig.has_value());
+}
+
+TEST_F(FocMotorCanBridgeTest, SetParameter_EnableInputThatCannotBeStored_KeepsTheInputInUse)
+{
+    ConstructFixtureInReady();
+    bridge->ServeInterlock(interlockMock);
+
+    ExpectConfigSaved(services::NvmStatus::HardwareFault);
+    EXPECT_CALL(interlockMock, Use(drivers::InterlockUse{ true, false }));
+    DispatchSetParameter(can::FocParameter::enableInput, 0.0f);
+
+    EXPECT_EQ(coordinator->Config().enableInputUnused, uint8_t{ 0 });
+    EXPECT_EQ(lastCategoryError, can::FocMotorCategoryError::persistenceFailed);
+}
+
+TEST_F(FocMotorCanBridgeTest, a_board_without_interlock_inputs_refuses_to_use_one_and_answers_zero)
+{
+    ConstructFixtureInReady();
+
+    DispatchSetParameter(can::FocParameter::enableInput, 1.0f);
+    EXPECT_EQ(lastCategoryError, can::FocMotorCategoryError::invalidParameters);
+    EXPECT_FALSE(savedConfig.has_value());
+
+    for (auto parameter : { can::FocParameter::enableInput, can::FocParameter::externalFaultInput, can::FocParameter::enableInputState, can::FocParameter::externalFaultInputState })
+    {
+        DispatchQueryParameter(parameter);
+        ExpectAnswered(0.0f, false);
+    }
+}
+
+TEST_F(FocMotorCanBridgeTest, QueryParameter_InterlockStates_AnswerTheInputs)
+{
+    ConstructFixtureInReady();
+    bridge->ServeInterlock(interlockMock);
+    EXPECT_CALL(interlockMock, EnableInput()).WillOnce(Return(drivers::InterlockInputState::low));
+    EXPECT_CALL(interlockMock, ExternalFaultInput()).WillOnce(Return(drivers::InterlockInputState::high));
+
+    DispatchQueryParameter(can::FocParameter::enableInputState);
+    ExpectAnswered(1.0f, false);
+    DispatchQueryParameter(can::FocParameter::externalFaultInputState);
+    ExpectAnswered(2.0f, false);
+}
+
+TEST_F(FocMotorCanBridgeTest, BroadcastFault_ExternalFault_CarriesCodeFourteen)
+{
+    ConstructFixtureInReady();
+
+    bridge->BroadcastFault(state_machine::FaultCode::externalFault);
+
+    ASSERT_GE(lastSentData.size(), 2u);
+    EXPECT_EQ(lastSentData[1], uint8_t{ 14 });
+}
+
+TEST_F(FocMotorCanBridgeTest, SetParameter_EnableInputWhileAsynchronousWorkIsPending_IsRefusedAsBusy)
+{
+    ConstructFixtureInReady();
+    bridge->ServeInterlock(interlockMock);
+    coordinator->HoldAsyncWork();
+
+    DispatchSetParameter(can::FocParameter::enableInput, 0.0f);
+
+    EXPECT_EQ(lastCategoryError, can::FocMotorCategoryError::busy);
+    EXPECT_TRUE(categoryErrorSent);
+    EXPECT_EQ(coordinator->Config().enableInputUnused, uint8_t{ 0 });
+    coordinator->ReleaseAsyncWork();
 }

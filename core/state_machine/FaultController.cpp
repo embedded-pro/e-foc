@@ -24,6 +24,11 @@ namespace application
         cleanRunTimer.reset();
     }
 
+    bool FaultController::IsRunPermitted() const
+    {
+        return registeredNotifier == nullptr || registeredNotifier->IsRunPermitted();
+    }
+
     void FaultController::LatchFromInterrupt(state_machine::FaultCode code)
     {
         really_assert(code != state_machine::FaultCode::none);

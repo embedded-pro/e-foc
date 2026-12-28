@@ -35,6 +35,7 @@ namespace application
         const state_machine::State& CurrentState() const override;
         state_machine::FaultCode LastFaultCode() const override;
         bool HasPendingAsyncWork() const override;
+        bool IsPreparingEnable() const override;
         bool HasPartialCalibration() const override;
 
         void CmdCalibrate(const infra::Function<void(state_machine::CommandResult)>& onDone) override;

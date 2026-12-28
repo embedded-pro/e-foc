@@ -36,6 +36,7 @@ namespace application
         void StartCan();
         void StartControl();
         void StartCanServices();
+        void StartInterlock();
         void RecordFault(state_machine::FaultCode code);
 
         application::PlatformFactory& hardware;

@@ -305,6 +305,17 @@ namespace
         }
         return "?";
     }
+
+    void ScheduleInputPulse(ScenarioSetup& setup, bool enableInput, int lowMs, int delayMs)
+    {
+        ASSERT_TRUE(TargetInteractor::Instance().SupportsSimulatedPlant()) << "Driving an interlock input needs a simulated target";
+        ASSERT_FALSE(setup.booted) << "The input must be scheduled before the target boots";
+        ASSERT_GT(lowMs, 0) << "A zero low time is how a scenario says the input never falls";
+
+        auto& plant = setup.plant;
+        (enableInput ? plant.enableInputLowDelayMs : plant.externalFaultInputLowDelayMs) = static_cast<uint32_t>(delayMs);
+        (enableInput ? plant.enableInputLowMs : plant.externalFaultInputLowMs) = static_cast<uint32_t>(lowMs);
+    }
 }
 
 GIVEN(R"(the plant response is recorded at {int} Hz for up to {int} samples)", (int sampleRateHz, int maxSamples))
@@ -339,6 +350,16 @@ GIVEN(R"(the encoder freezes {int} ms after enable)", (int delayMs))
     ASSERT_LE(delayMs, 2550) << "The freeze delay must fit in the byte the plant record carries it in";
 
     setup.plant.encoderFreezeDelayCentiseconds = static_cast<uint8_t>(delayMs / 10);
+}
+
+GIVEN(R"(the enable input is low for {int} ms, {int} ms after enable)", (int lowMs, int delayMs))
+{
+    ScheduleInputPulse(context.Get<ScenarioSetup>(), true, lowMs, delayMs);
+}
+
+GIVEN(R"(the external fault input is low for {int} ms, {int} ms after enable)", (int lowMs, int delayMs))
+{
+    ScheduleInputPulse(context.Get<ScenarioSetup>(), false, lowMs, delayMs);
 }
 
 GIVEN(R"(the motor cable is pulled {int} ms after enable)", (int delayMs))

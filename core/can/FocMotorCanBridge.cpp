@@ -99,6 +99,8 @@ namespace can
                 return FocFaultCode::commandTimeout;
             case state_machine::FaultCode::positionLimit:
                 return FocFaultCode::positionLimit;
+            case state_machine::FaultCode::externalFault:
+                return FocFaultCode::externalFault;
         }
 
         return FocFaultCode::none;
@@ -107,6 +109,11 @@ namespace can
     void FocMotorCanBridge::ObserveCommands(const infra::Function<void()>& onAccepted)
     {
         commandAccepted = onAccepted;
+    }
+
+    void FocMotorCanBridge::ServeInterlock(drivers::InterlockInputs& inputs)
+    {
+        settings.ServeInterlock(inputs);
     }
 
     void FocMotorCanBridge::ReportTargetReached(const infra::Function<bool()>& isReached)

@@ -16,6 +16,7 @@ target_sources(e_foc.platform_abstraction_test PRIVATE
     TestAdcPhaseCurrentMeasurement.cpp
     TestBoardProtection.cpp
     TestDecimatingThreePhaseInverter.cpp
+    TestDriveInterlock.cpp
     TestEncoderZero.cpp
     TestFlashOnSynchronousFlash.cpp
     TestLowSideShuntWindow.cpp

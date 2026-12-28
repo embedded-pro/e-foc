@@ -93,6 +93,12 @@ namespace sil
         // Zero means no index channel
         uint32_t encoderIndexWidthCounts;
 
+        // Zero low time means that the input never falls.
+        uint32_t enableInputLowDelayMs;
+        uint32_t enableInputLowMs;
+        uint32_t externalFaultInputLowDelayMs;
+        uint32_t externalFaultInputLowMs;
+
         uint8_t polePairs;
         uint8_t faultFlags;
         // Centiseconds in a spare byte; zero means the encoder never freezes while running.
@@ -100,10 +106,10 @@ namespace sil
         uint8_t dutyDelayPeriods;
     };
 
-    static_assert(sizeof(SilPlantConfig) == 256, "SilPlantConfig layout must be free of implicit padding");
+    static_assert(sizeof(SilPlantConfig) == 272, "SilPlantConfig layout must be free of implicit padding");
 
     static constexpr uint32_t plantConfigMagic = 0x504C4E54;
-    static constexpr uint8_t plantConfigLayoutVersion = 13;
+    static constexpr uint8_t plantConfigLayoutVersion = 14;
 
     static constexpr std::size_t plantConfigRecordSize =
         sizeof(uint32_t) + sizeof(uint8_t) + sizeof(uint32_t) + sizeof(SilPlantConfig);

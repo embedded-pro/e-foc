@@ -2,9 +2,9 @@
 title: "Service: FOC State Machine"
 type: design
 status: draft
-version: 0.13.2
+version: 0.14.0
 component: state-machine
-date: 2026-12-24
+date: 2026-12-28
 ---
 
 | Field     | Value                      |
@@ -12,9 +12,9 @@ date: 2026-12-24
 | Title     | Service: FOC State Machine |
 | Type      | design                     |
 | Status    | draft                      |
-| Version   | 0.13.2                     |
+| Version   | 0.14.0                     |
 | Component | state-machine              |
-| Date      | 2026-12-24                 |
+| Date      | 2026-12-28                 |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -249,6 +249,12 @@ and the machine returns to Ready.
 
 A drop to Idle on every emergency stop would force a full recalibration after each safety intervention.
 That is why the transition depends on calibration validity.
+
+### Interlock Inputs
+
+On a board with interlock inputs, Enable, Calibrate, Align and the external calibration reservation are rejected while an
+input in use is low. An enable input that goes low acts as an Emergency Stop on a drive that runs, calibrates or prepares
+an enable. See [Drive Interlock Inputs](drive-interlock-inputs.md).
 
 ### Quick Stop
 
@@ -832,6 +838,7 @@ board protection reason into the matching fault code:
 | over-voltage            | overvoltage     |
 | under-voltage           | undervoltage    |
 | over-temperature        | overtemperature |
+| external fault          | external fault  |
 
 The fault supervisor ([Fault Supervision Design](fault-supervision.md)) raises encoder loss, stall, phase missing,
 overspeed, following error, position limit and overtemperature through the same notifier. It also raises overvoltage
@@ -1338,7 +1345,7 @@ sequenceDiagram
 | Calibration record | Viscous friction     | N·m·s/rad (float)       | ≥ 0       | Viscous friction coefficient; populated only for speed/position modes                                                                                                                              |
 | Calibration record | Coulomb friction     | N·m (float)             | ≥ 0       | Dry friction measured by the cogging step; 0 when not measured, read as no friction feed-forward                                                                                                   |
 | Calibration record | Speed-loop bandwidth | rad/s (float)           | ≥ 0       | Speed-loop bandwidth; not measured: the mechanical identification writes a fixed 100 rad/s, for speed/position modes only                                                                          |
-| Fault code         | —                    | enumeration (uint8)     | 14 values | none, overcurrent, overvoltage, undervoltage, overtemperature, encoder loss, hardware fault, calibration failed, stall, phase missing, overspeed, following error, command timeout, position limit |
+| Fault code         | —                    | enumeration (uint8)     | 15 values | none, overcurrent, overvoltage, undervoltage, overtemperature, encoder loss, hardware fault, calibration failed, stall, phase missing, overspeed, following error, command timeout, position limit, external fault|
 
 A watchdog expiry has no fault code. It cuts the power stage from the watchdog interrupt, and the hardware resets the
 target. No dispatcher turn follows in which a latched fault code could be read or broadcast. The expiry is reported

@@ -2,9 +2,9 @@
 title: "CAN Service Layer Design"
 type: design
 status: draft
-version: 0.25.7
+version: 0.26.0
 component: can-service
-date: 2026-12-24
+date: 2026-12-28
 ---
 
 | Field     | Value                    |
@@ -12,9 +12,9 @@ date: 2026-12-24
 | Title     | CAN Service Layer Design |
 | Type      | design                   |
 | Status    | draft                    |
-| Version   | 0.25.7                   |
+| Version   | 0.26.0                   |
 | Component | can-service              |
-| Date      | 2026-12-24               |
+| Date      | 2026-12-28               |
 
 > **IMPORTANT — Implementation-blind document**: This document describes *behavior, structure, and
 > responsibilities* WITHOUT referencing code. **No code blocks using programming languages (C++, C,
@@ -119,6 +119,10 @@ translates each command the server decodes into the matching state machine call:
     configuration record has one owner, the control-mode state machine. The bridge changes the field in that
     record and asks the owner to store it. Thus a write from CAN can never put back an algorithm or mode
     selection that an older copy of the record still held.
+  - an interlock setting ([drive-interlock-inputs.md](drive-interlock-inputs.md), contract 4.1): stored like a start-up
+    setting, in force at once. It answers *invalid state* while the drive runs or calibrates, and *busy* while it prepares
+    an enable or other asynchronous work is pending. On a board without the inputs a write of *used* answers *invalid
+    parameters*.
   A second write while one is outstanding, or while a mode selection or a configuration write is in
   flight, answers *busy*.
 - QueryParameter → the value in force:

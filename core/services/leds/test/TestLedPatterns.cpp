@@ -74,6 +74,7 @@ TEST(LedPatternsTest, every_fault_class_flashes_its_own_count)
     EXPECT_EQ(5u, FlashesOf(FaultCode::encoderLoss));
     EXPECT_EQ(6u, FlashesOf(FaultCode::undervoltage));
     EXPECT_EQ(8u, FlashesOf(FaultCode::commandTimeout));
+    EXPECT_EQ(9u, FlashesOf(FaultCode::externalFault));
 }
 
 TEST(LedPatternsTest, the_motion_supervision_faults_share_seven_flashes)

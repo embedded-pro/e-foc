@@ -20,7 +20,8 @@ namespace state_machine
         overspeed,
         followingError,
         commandTimeout,
-        positionLimit
+        positionLimit,
+        externalFault
     };
 
     constexpr const char* FaultCodeName(FaultCode code)
@@ -55,6 +56,8 @@ namespace state_machine
                 return "commandTimeout";
             case FaultCode::positionLimit:
                 return "positionLimit";
+            case FaultCode::externalFault:
+                return "externalFault";
         }
 
         return "unknown";
@@ -78,6 +81,8 @@ namespace state_machine
         virtual void Unregister() = 0;
 
         virtual FaultConditionState ConditionState() = 0;
+
+        virtual bool IsRunPermitted() = 0;
     };
 
     class NoOpFaultNotifier
@@ -93,6 +98,11 @@ namespace state_machine
         FaultConditionState ConditionState() override
         {
             return FaultConditionState::unknown;
+        }
+
+        bool IsRunPermitted() override
+        {
+            return true;
         }
     };
 }

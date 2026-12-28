@@ -1,8 +1,8 @@
 ---
 title: "Drive Interlock Inputs"
 type: design
-status: draft
-version: 0.1.0
+status: stable
+version: 0.2.0
 component: "drive-interlock-inputs"
 date: 2026-12-28
 ---
@@ -11,8 +11,8 @@ date: 2026-12-28
 |-----------|------------------------|
 | Title     | Drive Interlock Inputs |
 | Type      | design                 |
-| Status    | draft                  |
-| Version   | 0.1.0                  |
+| Status    | stable                 |
+| Version   | 0.2.0                  |
 | Component | drive-interlock-inputs |
 | Date      | 2026-12-28             |
 
@@ -56,8 +56,8 @@ removes the motor supply with external safety equipment.
 
 ### Part B — Sampling and cut
 
-The control interrupt reads the inputs in use once per control period. This covers all the time the stage is driven,
-because the stage cannot be driven without this interrupt. Two consecutive low samples count as low, so a single
+The control interrupt reads the inputs in use once per control period while the stage is driven. The stage cannot be
+driven without this interrupt. Two consecutive low samples count as low, so a single
 disturbed sample does not stop the drive. The drive cuts the stage in the same interrupt.
 
 From the cut, a latch refuses each duty command and start until the bridge is stopped. This is the latch
@@ -68,7 +68,12 @@ The input circuit adds its own delay. An open wire takes longest, because only t
 the reference board this delay is calculated at about 0.2 ms, plus the effect of the cable. The limit from the terminal
 to the cut is 1 ms.
 
-While the stage is not driven, the event loop reads an input when a command or a query needs it.
+A calibration and the preparation of an enable have phases with the stage off. The drive then turns the motor again
+without a new command. The event loop therefore also reads the inputs every 1 ms from the start of such an operation to
+its end, and while the motor runs. Two consecutive low readings end the operation. In a phase with the stage off, a low
+pulse shorter than 2 ms can pass without effect.
+
+While the drive is at rest, the event loop reads an input only when a command or a query needs it.
 
 ### Part C — Enable input
 
@@ -91,10 +96,14 @@ The return of the input never starts the motor. The drive waits for a new Enable
 ### Part D — External fault input
 
 A low input while Enabled, Stopping or Calibrating cuts the stage and raises *external fault*. While the input is low,
-a fault clear is refused, as for a protection condition that still holds. A start while the input is low is
-reported as the same fault, so a start is never refused in silence. The return of the input does not clear the fault.
+a fault clear is refused, as for a protection condition that still holds. The return of the input does not clear the
+fault.
 
-When both inputs go low in the same period, the external fault wins, because it carries a reason to report.
+A low input on a drive at rest raises no fault. The drive refuses each command that drives the power stage, as for the
+enable input.
+
+When the external fault input is low at the stop that the enable input causes, the external fault wins, because it
+carries a reason to report. An external fault input that goes low after that stop finds the drive at rest.
 
 The external fault has its own fault code on the wire, in the fault history and in the flash pattern of the red LED.
 
@@ -107,7 +116,8 @@ The external fault has its own fault code on the wire, in the fault history and 
 
 An input that is *unused* has no effect. A board without the inputs has neither setting: a write of *used* is refused.
 
-A setting changes only while the drive is stopped. It is in force at once and survives a power cycle.
+A setting changes only while the drive is stopped and prepares no enable. It is in force at once and survives a power
+cycle.
 
 **Why the enable input is used by default.** The configuration returns to its defaults when its record is broken or
 when new firmware changes its layout ([Non-Volatile Memory](service-nvm.md)). With *unused* as the default, such an event
@@ -132,7 +142,7 @@ contract document of the protocol library defines their identifiers.
 
 | Interface      | Purpose                                        | Contract                                                                   |
 |----------------|------------------------------------------------|----------------------------------------------------------------------------|
-| Run permission | Whether the enable input allows a start        | Read in the event loop before each command that drives the stage           |
+| Run permission | Whether the inputs in use allow a start        | Read in the event loop before each command that drives the stage           |
 | Stop request   | Tells the lifecycle that the enable input fell | At most once per drive; the stage is already off; called in the event loop |
 | Fault          | Reports *external fault* to the fault notifier | At most once per drive; the stage is already off; called in the event loop |
 | Input states   | *not used*, *low* or *high* for each input     | Read in the event loop, in any lifecycle state                             |
@@ -196,7 +206,7 @@ sequenceDiagram
 |---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Safety level              | None. The inputs are single channel and depend on firmware (Part A); [#822](https://github.com/embedded-pro/e-foc/issues/822) tracks a safe torque off |
 | Time from terminal to cut | 1 ms at most; not measured on a board yet                                                                                                              |
-| Shortest pulse            | A low pulse shorter than two control periods can pass without effect                                                                                   |
+| Shortest pulse            | Two control periods while the stage is driven; 2 ms in an operation with the stage off                                                                 |
 | Input stuck high          | Not detected                                                                                                                                           |
 | Coasting                  | A cut removes torque and does not brake. A vertical axis can drop                                                                                      |
 | Holding brake             | Not supported ([#474](https://github.com/embedded-pro/e-foc/issues/474)); one output is reserved for it                                                |

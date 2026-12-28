@@ -48,6 +48,7 @@ namespace application
         void StopCleanRun();
 
         bool IsLatched() const;
+        bool IsRunPermitted() const;
         bool IsRecorded() const;
         bool IsPending() const;
 

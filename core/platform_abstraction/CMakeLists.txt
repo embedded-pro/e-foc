@@ -28,6 +28,7 @@ target_sources(e_foc.platform_abstraction PRIVATE
     BoardProtection.hpp
     DecimatingThreePhaseInverter.hpp
     DecimatingThreePhaseInverter.cpp
+    DriveInterlock.hpp
     EncoderZero.hpp
     FlashOnSynchronousFlash.cpp
     FlashOnSynchronousFlash.hpp

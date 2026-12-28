@@ -36,7 +36,7 @@ namespace tool
         constexpr std::string_view newtonMetre{ " N\xC2\xB7m" };
         constexpr std::string_view cycles{ " cycles" };
 
-        constexpr std::array<SettingPresentation, 91> presentations{ {
+        constexpr std::array<SettingPresentation, 95> presentations{ {
             { FocParameter::currentBandwidth, "Current loop bandwidth", "Bandwidth:", radPerSecond,
                 "Closed-loop bandwidth of the current loop; deadbeat estimates its voltage error at this bandwidth. Automatic takes it from the calibration record, or from the PWM rate without one, held low enough that the current-sensor noise the calibration measured stays inaudible.",
                 "Automatic", Uses({ Current::pid, Current::decoupledPid, Current::deadbeat, Current::slidingMode }) },
@@ -151,6 +151,10 @@ namespace tool
             { FocParameter::recalibrationsStored, "Recalibrations stored", "Stored:", {}, "Stores of the recalibrated inductance, inertia and friction since power-up, at most one every 15 minutes.", {} },
             { FocParameter::homingRequired, "Homing required", "Require homing:", {}, "Refuse to enable position mode until the drive is homed, that is until a calibration or a reference restored from the encoder index has defined the commissioned position zero in this power-up. Speed and torque mode are never held back.", {} },
             { FocParameter::positionCircular, "Circular positioning", "Circular positioning:", {}, "Off (the default): a position setpoint counts whole turns from the position zero and the rotor turns the direct way to it. On: the setpoint is an angle within one turn and the rotor takes the shorter way round. In force from the next Start.", {} },
+            { FocParameter::enableInput, "Enable input", "Use enable input:", {}, "On (the default on a board that has the input): the motor runs only while the enable input is high, and an open wire stops it. It is not a certified safe stop. The motor has to be stopped to change this.", {} },
+            { FocParameter::externalFaultInput, "External fault input", "Use external fault input:", {}, "On: the motor stops with an external fault when the external fault input is low or its wire is open. The motor has to be stopped to change this.", {} },
+            { FocParameter::enableInputState, "Enable input state", "Enable input:", {}, "Level of the enable input: not used, low (the motor cannot start) or high. Read with every status.", {} },
+            { FocParameter::externalFaultInputState, "External fault input state", "External fault input:", {}, "Level of the external fault input: not used, low (fault) or high. Read with every status.", {} },
         } };
 
         constexpr bool MatchesWireContract()
@@ -394,6 +398,16 @@ namespace tool
         return Slice(89, 2);
     }
 
+    std::span<const SettingPresentation> InterlockSettings()
+    {
+        return Slice(91, 2);
+    }
+
+    std::span<const SettingPresentation> InterlockReadings()
+    {
+        return Slice(93, 2);
+    }
+
     namespace
     {
         std::string_view NameAt(std::span<const std::string_view> names, float value)
@@ -429,6 +443,12 @@ namespace tool
                 return static_cast<float>(candidate.kind) == kind;
             });
         return board != e_foc::boards::all.end() ? board->name : "Unknown";
+    }
+
+    std::string_view InterlockStateName(float state)
+    {
+        constexpr std::array<std::string_view, 3> names{ "Not used", "Low", "High" };
+        return NameAt(names, state);
     }
 
     const SettingPresentation& PresentationOf(can::FocParameter parameter)

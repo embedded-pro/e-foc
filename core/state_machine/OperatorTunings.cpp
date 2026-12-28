@@ -126,6 +126,10 @@ namespace state_machine
             config.homingRequired = services::ConfigData{}.homingRequired;
         if (config.positionCircular > 1)
             config.positionCircular = services::ConfigData{}.positionCircular;
+        if (config.enableInputUnused > 1)
+            config.enableInputUnused = services::ConfigData{}.enableInputUnused;
+        if (config.externalFaultInputUsed > 1)
+            config.externalFaultInputUsed = services::ConfigData{}.externalFaultInputUsed;
     }
 
     void SanitizeLimits(services::ConfigData& config)

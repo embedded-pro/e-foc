@@ -4230,3 +4230,73 @@ TEST_F(FocStateMachineTorqueTest, the_zero_vector_slopes_of_each_control_period_
     EXPECT_CALL(sink, ZeroVectorSlopes(_));
     inverterMock.TriggerPhaseCurrentsCallback(foc::PhaseCurrents{ foc::Ampere{ 0.0f }, foc::Ampere{ 0.5f }, foc::Ampere{ -0.5f } });
 }
+
+TEST_F(FocStateMachineTorqueTest, a_low_interlock_input_refuses_enable_and_a_high_one_permits_it)
+{
+    GivenFaultNotifierRegistered();
+    GivenNvmValid();
+    auto sm = CreateStateMachine();
+    AlignAfterBoot(sm);
+    ASSERT_TRUE(std::holds_alternative<state_machine::Ready>(sm.CurrentState()));
+
+    ON_CALL(faultNotifierMock, IsRunPermitted()).WillByDefault(Return(false));
+    EXPECT_EQ(sm.CmdEnable(), state_machine::CommandResult::rejected);
+    EXPECT_TRUE(std::holds_alternative<state_machine::Ready>(sm.CurrentState()));
+
+    ON_CALL(faultNotifierMock, IsRunPermitted()).WillByDefault(Return(true));
+    EXPECT_CALL(inverterMock, Start());
+    EXPECT_EQ(sm.CmdEnable(), state_machine::CommandResult::ok);
+}
+
+TEST_F(FocStateMachineTorqueTest, a_low_interlock_input_refuses_every_calibration_command)
+{
+    GivenFaultNotifierRegistered();
+    GivenNvmValid();
+    auto sm = CreateStateMachine();
+    ON_CALL(faultNotifierMock, IsRunPermitted()).WillByDefault(Return(false));
+
+    std::optional<state_machine::CommandResult> calibrated;
+    sm.CmdCalibrate([&calibrated](state_machine::CommandResult result)
+        {
+            calibrated = result;
+        });
+    std::optional<state_machine::CommandResult> aligned;
+    sm.Commissioning().CmdReAlign([&aligned](state_machine::CommandResult result)
+        {
+            aligned = result;
+        });
+
+    EXPECT_EQ(calibrated, state_machine::CommandResult::rejected);
+    EXPECT_EQ(aligned, state_machine::CommandResult::rejected);
+    EXPECT_TRUE(std::holds_alternative<state_machine::Idle>(sm.CurrentState()));
+}
+
+TEST_F(FocStateMachineTorqueTest, an_interlock_input_that_is_low_when_the_offsets_are_refreshed_refuses_the_enable)
+{
+    GivenStoredOffsets();
+    auto sm = CreateStateMachineRefreshingOffsets();
+    AlignAfterBoot(sm);
+    ExpectRefreshStarted();
+    EnableAsync(sm);
+
+    ON_CALL(faultNotifierMock, IsRunPermitted()).WillByDefault(Return(false));
+    RefreshMeasures(foc::PhaseCurrents{ foc::Ampere{ 0.010f }, foc::Ampere{ -0.020f }, foc::Ampere{ 0.030f } });
+
+    EXPECT_EQ(state_machine::CommandResult::rejected, enableResult);
+    EXPECT_TRUE(std::holds_alternative<state_machine::Ready>(sm.CurrentState()));
+}
+
+TEST_F(FocStateMachineTorqueTest, an_index_search_that_a_low_interlock_input_ends_refuses_the_enable_as_rejected)
+{
+    GivenFaultNotifierRegistered();
+    GivenNvmHolds(RecordWithIndexAngle());
+    auto sm = CreateStateMachineWithIndex();
+    ExpectIndexSearch();
+    EnableAsync(sm);
+
+    ON_CALL(faultNotifierMock, IsRunPermitted()).WillByDefault(Return(false));
+    searchDone(foc::Radians{ 0.0f });
+
+    EXPECT_EQ(state_machine::CommandResult::rejected, enableResult);
+    EXPECT_TRUE(std::holds_alternative<state_machine::Ready>(sm.CurrentState()));
+}
