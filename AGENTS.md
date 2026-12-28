@@ -449,8 +449,6 @@ QEMU_SIL_ELF=build/qemu-foc-sensored/targets/sync_foc_sensored/main/RelWithDebIn
 
 ## Exceptions *(repo)*
 
-- Comments: the default is none. Write one only when a reader would otherwise make a mistake. Before each commit, read
-  the comments the diff adds and delete each one that a name, a test or the design document already covers.
 - Comments: also allowed for a unit, frame or convention a type does not carry (electrical vs mechanical, per-unit
   vs volts, per-sample vs continuous gain) and for a concurrency contract (which context writes, which reads).
   Reason: the FOC loop mixes frames and ISR/main contexts.
