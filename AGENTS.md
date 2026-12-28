@@ -1,12 +1,13 @@
 # e-foc — Agent Rules
 
-<!-- shared:begin 0.7.0 sha256:000f44de0ff3a5bd -->
+<!-- shared:begin 0.8.0 sha256:b23f6f141eb3f21b -->
 Canonical rules for Claude, Copilot and sub-agents. Sections marked *(shared)* come from embedded-pro/embedded-agent-kit:
 edit them there, not here. *(repo)* sections belong to this repository. *Exceptions* overrides a shared rule.
 
 ## Behaviour *(shared)*
 
-- **Be as terse as possible.** No preamble, summary or narration. Report file paths and pass/fail.
+- **Be as terse as possible.** No preamble or closing summary. Report file paths and pass/fail.
+  In a long task, give a one-line status when you start each new step.
 - Everything you write — code, docs, agent files, PR text — uses the fewest words that stay unambiguous.
 - Prose (docs, comments, agent files, commit and PR text) follows ASD-STE100 Simplified Technical English:
   one word, one meaning; active voice; one instruction per sentence; sentences ≤ 20 words (procedures) or ≤ 25 (descriptions).
@@ -26,6 +27,17 @@ edit them there, not here. *(repo)* sections belong to this repository. *Excepti
 7. Run the *Build* commands until build and tests pass. Never disable, skip or weaken a test to get green.
 8. Non-trivial change: run the `reviewer` agent, or ask the user to run it. Fix each CRITICAL and WARNING finding.
 9. Report changed files, build pass/fail, test pass/fail.
+
+## Commits & pull requests *(shared)*
+
+release-please makes the changelog and the version from these titles. It ignores a title that is not a Conventional Commit.
+
+- Write each commit title and each pull request title as a Conventional Commit: `<type>(<scope>)!: <summary>`.
+- Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`.
+  Only `feat`, `fix` and `perf` go into the changelog.
+- Scope: the component or tool the change touches, e.g. `feat(simulator): ...`. Omit it if no single scope fits.
+- Breaking change: add `!` after the scope and a `BREAKING CHANGE:` footer.
+- Summary: imperative, sentence case, no full stop, ≤ 72 characters.
 
 ## Memory *(shared)*
 
@@ -61,8 +73,9 @@ Scope: production code. Tests and host tools may use the heap.
   No `I` prefix; implementations end in `Impl`.
 - `#pragma once` only.
 - Fixed-width integers. `const`/`constexpr`-correct. Functions ≤ 30 lines (hard limit 50).
-- Comments: non-obvious *why* only, one line. No `TODO`/`FIXME`, commented-out code, or restating the code.
-  Fix or delete a comment the change makes stale.
+- Comments: the default is none. Write one only when a reader would otherwise make a mistake: a non-obvious *why*,
+  one line. No `TODO`/`FIXME`, commented-out code, or restating the code. Fix or delete a comment the change makes stale.
+- Before each commit, read the comments the diff adds. Delete each one that a name, a test or a document already covers.
 
 ## Testing *(shared)*
 
@@ -75,6 +88,8 @@ Scope: production code. Tests and host tools may use the heap.
 - Update docs before or with any behavioural change.
 - One fact, one place: link, never restate.
 - Visuals: Mermaid or ASCII.
+- Each requirement has one ID: `REQ-<AREA>-<NNN>` (capital letters and digits, then three digits).
+  Define it once. Never reuse or renumber it. A board repo's hardware requirements cite it.
 - Put each document in the folder for its kind: `theory/` (physics, mathematics, algorithms),
   `architecture/` (structure and deployment), `design/` (one component each),
   `verification_and_validation/` (test plans, test design, requirements).
@@ -86,7 +101,8 @@ Scope: production code. Tests and host tools may use the heap.
 - Only an architecture document names the deployment target.
 - A design document opens with `## Responsibilities`: one list of what the component does.
   No "not responsible for" list. Put boundaries in *Interfaces* (Required).
-- No "Open Questions" section. Open an issue and link it. Put a known limitation in *Constraints & Limitations*.
+- No "Open Questions" section. Record decisions in `## Decisions`: options, status, rationale.
+  An undecided item links its issue. Put a known limitation in *Constraints & Limitations*.
 - After a documentation change, build the rendered output if the repository has a build for it.
   Check that each diagram renders and that no table column runs into the next.
 - Skill `doc-writer`, when installed: load it before you create or change a document.

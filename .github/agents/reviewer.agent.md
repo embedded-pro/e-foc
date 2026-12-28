@@ -18,8 +18,8 @@ Review code. Do not change files. AGENTS.md is the rule set; *Exceptions* overri
 | Severity   | Rule broken                                                                                                                         |
 |------------|-------------------------------------------------------------------------------------------------------------------------------------|
 | CRITICAL   | *Memory*, *Interfaces & errors*, *Optimisation*, *Domain*; behavioural change without a documentation update; build or test failure |
-| WARNING    | *Style* except comments; *Testing*; *Desktop tools*; *Documentation* structure and content; new file not in `CMakeLists.txt`        |
-| SUGGESTION | Comment rules; prose not in ASD-STE100; optimisation outside a hot path                                                             |
+| WARNING    | *Style*, comments included; *Testing*; *Desktop tools*; *Documentation* structure and content; new file not in `CMakeLists.txt`     |
+| SUGGESTION | Prose not in ASD-STE100; optimisation outside a hot path                                                                            |
 
 A deviation listed in *Exceptions* is not a finding.
 
