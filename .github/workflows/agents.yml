@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: embedded-pro/embedded-agent-kit@856ae81149fa1948608d53dd8fe9903af9b52b34 # v0.7.0
+      - uses: embedded-pro/embedded-agent-kit@a9e178d38063c64cf875f21fc1c17a0e01ea90ee # v0.8.0
