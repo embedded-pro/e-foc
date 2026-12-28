@@ -33,7 +33,6 @@ namespace application
         virtual foc::RadiansPerSecondSquared QuickStopDeceleration() const = 0;
         // True when the mode can brake to a stop; false for torque mode without a calibrated inertia.
         virtual bool CanBeginQuickStop() const = 0;
-        // Starts decelerating the rotor with the power stage on; false when the mode cannot brake.
         virtual bool BeginQuickStop() = 0;
         virtual void AbortModeSpecificServices() = 0;
         virtual bool HasModeSpecificWorkPending() const = 0;

@@ -16,9 +16,7 @@ namespace integration
 {
     struct Fixture
     {
-        // The target drops a client silent for 3 s of its own time, and a command such as an identification
-        // acknowledges only when it ends: a waiting client heartbeats, as CanProtocolClient does. The simulated
-        // target can run faster than the wall clock, so the interval leaves margin on the 3 s.
+        // The target drops a client silent for 3 s of its own time, which can run faster than the wall clock.
         static constexpr std::chrono::milliseconds kClientHeartbeatInterval{ 250 };
 
         Fixture();
@@ -66,8 +64,7 @@ namespace integration
             std::size_t frame;
         };
 
-        // A frame the target sent while another wait was reading stays captured: both interactors keep every
-        // frame they receive. This finds the last one with the given id after the mark.
+        // The last frame after the mark, also one that arrived while another wait was reading.
         std::optional<hal::Can::Message> FindCapturedCanFrame(hal::Can::Id id, CaptureMark from) const;
         std::optional<hal::Can::Message> WaitForCapturedCanFrame(hal::Can::Id id, CaptureMark from, std::chrono::milliseconds timeout);
         // Keeps the client online while it waits, so a stream the target sends only to an online client keeps flowing.

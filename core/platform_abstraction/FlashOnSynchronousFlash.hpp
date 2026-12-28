@@ -9,8 +9,6 @@
 
 namespace application
 {
-    // The first sectors of a blocking flash, in erase units of several sectors; completes from the event loop.
-    // Not a hal::FlashHomogeneous, which refuses the address behind the last sector that the staging writer asks for.
     class FlashOnSynchronousFlash
         : public hal::Flash
     {

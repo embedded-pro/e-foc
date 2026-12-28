@@ -33,7 +33,6 @@ namespace
             FixtureInit(StrictMock<CanBusAdapterMock>& adapter,
                 infra::Function<void(hal::Can::Id, const hal::Can::Message&)>& receiveCallback, bool sendSucceeds)
             {
-                // Registered by the client's constructor and deregistered by its destructor
                 EXPECT_CALL(adapter, ReceiveData(_)).Times(2).WillRepeatedly([&receiveCallback](const auto& callback)
                     {
                         receiveCallback = callback;

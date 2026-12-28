@@ -739,7 +739,6 @@ TEST_F(ControlModeStateMachineExtTest, ActiveStateMachine_Is_Accessible_In_Speed
 
     subject->Modes().Select(state_machine::ControlMode::speed, [](auto) {});
 
-    // CmdDisable is a no-op in Idle — just verifies no crash and correct SM is returned
     subject->Drive().ActiveStateMachine().CmdDisable();
 }
 

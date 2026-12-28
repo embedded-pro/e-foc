@@ -183,13 +183,11 @@ namespace application
         return ApplyElectricalModel(foc::Ohm{ pending.rPhase }, foc::MilliHenry{ pending.lD }, pending.polePairs, calibrationContext.EffectiveFluxLinkage(pending), foc::Ampere{ services::CurrentNoiseAmpere(pending.currentNoiseMilliAmpere) });
     }
 
-    // A committed calibration replaces the provisional plant; nothing is left to restore.
     void FocStateMachineCommon::ProvisionalControlSuperseded()
     {
         provisionalControlApplied = false;
     }
 
-    // Anything short of a committed calibration must put back the model the drive had before the run.
     void FocStateMachineCommon::RestoreControlAfterProvisionalIdentification()
     {
         if (!provisionalControlApplied)

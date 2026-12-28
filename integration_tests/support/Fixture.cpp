@@ -118,9 +118,7 @@ namespace integration
         const hal::Can::Id ackId = MakeId(services::CanPriority::response,
             services::canSystemCategoryId, services::canCommandAckMessageTypeId, ServerNodeId());
 
-        // Loop to skip stale ACKs left in the pipe from previous WaitForMotorState telemetry polls.
-        // The firmware ACK payload is [category, messageType, status, expectedSeq]; we must verify
-        // ackPayload[1] == messageType so we don't mistake a telemetry-request ACK for our command.
+        // The acknowledgement of an earlier telemetry poll can still be in the pipe.
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         while (true)
         {

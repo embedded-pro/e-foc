@@ -160,7 +160,6 @@ namespace application
 
         void OnWatchdogExpired();
 
-        // The timer's break inputs and outputs
         struct PowerStage
         {
             explicit PowerStage(PlatformFactoryImpl& platform);

@@ -31,7 +31,6 @@ namespace supervision
         struct Behaviour
         {
             infra::Duration tripHoldOff;
-            // An unknown temperature counts as the limit, at once
             bool unknownIsAtLimit;
         };
 

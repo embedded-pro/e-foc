@@ -316,7 +316,6 @@ TEST_F(NonVolatileMemoryTest, load_calibration_returns_invalid_data_on_crc_corru
 
 TEST_F(NonVolatileMemoryTest, load_calibration_on_magic_mismatch_zero_initialises_the_output)
 {
-    // Blank flash leaves the magic field at 0xFFFFFFFF, which does not match CalibrationMagic.
     std::fill(calibrationRegion.storage.begin(), calibrationRegion.storage.end(), 0xFF);
 
     services::CalibrationData out = MakeTestCalibration();
@@ -343,7 +342,6 @@ TEST_F(NonVolatileMemoryTest, load_calibration_on_crc_mismatch_zero_initialises_
         });
     RunUntilDone(saveDone);
 
-    // Corrupt the data so the stored CRC no longer matches while magic and version stay valid.
     calibrationRegion.storage[recordDataOffset] ^= 0xFF;
 
     services::CalibrationData out = MakeTestCalibration();
@@ -663,7 +661,6 @@ TEST_F(NonVolatileMemoryTest, load_config_returns_defaults_on_stale_version)
 
 TEST_F(NonVolatileMemoryTest, save_calibration_write_verify_failure_returns_hardware_fault)
 {
-    // Override Read to return corrupted data so the readback comparison fails.
     struct CorruptingRegion
         : public services::NvmRegion
     {

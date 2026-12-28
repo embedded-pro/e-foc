@@ -150,8 +150,6 @@ TEST_F(TestPidCurrentController, proportional_gain_tracks_inductance_and_integra
     EXPECT_NEAR(output.d, (kp + ki) * error, tolerance);
 }
 
-// Anti-windup: the incremental form clamps its own accumulator, so a long saturating excursion must
-// not leave stored integral that delays the return once the error reverses.
 TEST_F(TestPidCurrentController, sustained_saturation_does_not_wind_up_the_integrator)
 {
     controller.Configure(ValidParameters());

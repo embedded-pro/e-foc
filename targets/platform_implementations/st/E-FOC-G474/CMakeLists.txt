@@ -1,7 +1,5 @@
-# The board carries the microcontroller on the pins of the NUCLEO-G474RE
 set(E_FOC_ST_PIN_MAP NUCLEO-G474RE PARENT_SCOPE)
 
-# Shared by the application and the bootloader
 add_library(e_foc.external_flash STATIC)
 
 target_include_directories(e_foc.external_flash PUBLIC

@@ -69,7 +69,6 @@ namespace state_machine
         // Returns whether the model in use was reset to the commissioned one with the stored quantities.
         bool Commission(const MotorModel& model, const StoredModel& stored = {});
         bool IsCommissionedFrom(const MotorModel& model, const StoredModel& stored) const;
-        // Back to the commissioned model, the resistance included, with nothing stored.
         void Revert();
         void Observe(const OnlineEstimates& estimates);
         Outcome Decide(RecalibrationTrigger trigger);
